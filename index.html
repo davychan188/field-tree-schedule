@@ -1074,16 +1074,16 @@
     <table class="sheet" id="table">
       <colgroup>
         <col class="c-num"><col class="c-tree"><col class="c-sp">
-        <col class="c-h"><col class="c-s"><col class="c-dbh"><col class="c-cond"><col class="c-def"><col class="c-rec">
+        <col class="c-dbh"><col class="c-h"><col class="c-s"><col class="c-cond"><col class="c-def"><col class="c-rec">
       </colgroup>
       <thead>
         <tr>
           <th title="撳序號標記完成">#</th>
           <th>Tree No.</th>
           <th>Species</th>
+          <th>DBH <span class="u">mm</span></th>
           <th>H <span class="u">m</span></th>
           <th>S <span class="u">m</span></th>
-          <th>DBH <span class="u">mm</span></th>
           <th>Condition <span class="u">H / S / F</span></th>
           <th>Remarks</th>
           <th>Recommendation</th>
@@ -1237,13 +1237,13 @@
 <script>
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE = 10;
-const APP_VER = "65";
+const APP_VER = "66";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
+  { key: "dbh", label: "DBH", unit: "mm" },
   { key: "h", label: "H", unit: "m" },
   { key: "s", label: "S", unit: "m" },
-  { key: "dbh", label: "DBH", unit: "mm" },
   { key: "condition", label: "Condition" },
   { key: "remarks", label: "Remarks" },
   { key: "recommendation", label: "Recommendation" }
@@ -2352,7 +2352,7 @@ const NUM_LABELS = {
   dbh: "DBH（胸徑 mm）",
   condition: "Condition"
 };
-const NUM_ORDER = ["treeNo", "species", "h", "s", "dbh", "condition"];
+const NUM_ORDER = ["treeNo", "species", "dbh", "h", "s", "condition"];
 
 function parseTreeNo(val) {
   let rest = String(val || "");
