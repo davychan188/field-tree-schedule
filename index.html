@@ -1237,7 +1237,7 @@
 <script>
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE = 10;
-const APP_VER = "66";
+const APP_VER = "67";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -1596,7 +1596,13 @@ function load() {
 
 function save() {
   const payload = { job: state.job, rows: state.rows, page: state.page, treePrefix: state.treePrefix, filter: state.filter, remarkMode: state.remarkMode, savedAt: new Date().toISOString(), ver: APP_VER };
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (e) {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (e) {
+    if (!save._failToast) {
+      save._failToast = true;
+      toast("自動儲存失敗，請先匯出 Excel 備份");
+      setTimeout(() => { save._failToast = false; }, 4000);
+    }
+  }
 }
 
 const UNDO_LIMIT = 50;
@@ -1846,9 +1852,10 @@ function render() {
   const keepId = state.numTarget && state.numTarget.closest ? (state.numTarget.closest("tr") && state.numTarget.dataset.key) : null;
   const keepRowId = state.numTarget && state.numTarget.closest && state.numTarget.closest("tr") ? state.numTarget.closest("tr").dataset.id : null;
   const keepKey = state.numTarget ? state.numTarget.dataset.key : null;
-  tb.replaceChildren();
+  const frag = document.createDocumentFragment();
   slice.forEach((rowIndex) => {
     const row = state.rows[rowIndex];
+    if (!row) return;
     const tr = document.createElement("tr");
     tr.dataset.id = row.id;
     tr.dataset.index = String(rowIndex);
@@ -2062,8 +2069,9 @@ function render() {
       tr.appendChild(td);
     });
     if (locked) tr.querySelectorAll("button.pick").forEach(b => { b.disabled = true; });
-    tb.appendChild(tr);
+    frag.appendChild(tr);
   });
+  tb.replaceChildren(frag);
   tb.querySelectorAll('textarea[data-key="remarks"]').forEach(autosizeRemarks);
   // if this page has fewer rows because of search, leave as-is
   updateCountAndLists();
@@ -3502,10 +3510,14 @@ function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   a.href = url;
   a.download = filename;
+  a.rel = "noopener";
+  a.style.display = "none";
   document.body.appendChild(a);
   a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  setTimeout(() => {
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, 2000);
 }
 function safeName(s) {
   return String(s || "").replace(/[\\/:*?"<>|]+/g, "_").trim();
@@ -3517,18 +3529,51 @@ function exportFileName(ext) {
   return (job ? job + "_" : "") + "Tree_Assessment_Schedule_" + stamp + ext;
 }
 
+function copyExportRows(rows) {
+  try {
+    return JSON.parse(JSON.stringify(rows || []));
+  } catch (e) {
+    return (rows || []).map(r => Object.assign({}, r, { dbhStems: Array.isArray(r.dbhStems) ? r.dbhStems.slice() : r.dbhStems }));
+  }
+}
+function currentPageExpectedCount() {
+  const indexes = filteredIndexes();
+  const start = state.page * PAGE_SIZE;
+  return indexes.slice(start, start + PAGE_SIZE).length;
+}
+function recoverSheetIfNeeded() {
+  const tb = document.getElementById("tbody");
+  if (!tb) return false;
+  if (currentPageExpectedCount() > 0 && tb.children.length === 0) {
+    render();
+    return true;
+  }
+  return false;
+}
+
 async function exportXlsx() {
-  const rows = state.rows.filter(isFilled);
+  const liveRows = state.rows;
+  const liveLen = state.rows.length;
+  const liveFilled = state.rows.filter(isFilled).length;
+  const backup = snapshotData();
+  const exportRows = copyExportRows(state.rows.filter(isFilled));
   const zip = await makeZip([
     { name: "[Content_Types].xml", data: CONTENT_TYPES },
     { name: "_rels/.rels", data: RELS },
     { name: "xl/workbook.xml", data: WB },
     { name: "xl/_rels/workbook.xml.rels", data: WB_RELS },
     { name: "xl/styles.xml", data: STYLES },
-    { name: "xl/worksheets/sheet1.xml", data: buildSheetXml(rows) }
+    { name: "xl/worksheets/sheet1.xml", data: buildSheetXml(exportRows) }
   ]);
   downloadBlob(new Blob([zip], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), exportFileName(".xlsx"));
-  toast(rows.length ? "已匯出 " + rows.length + " 棵" : "已匯出空白表（未有記錄）");
+  if (state.rows !== liveRows || state.rows.length < liveLen || state.rows.filter(isFilled).length < liveFilled) {
+    applySnapshot(backup);
+    save();
+    render();
+  } else {
+    recoverSheetIfNeeded();
+  }
+  toast(exportRows.length ? "已匯出 " + exportRows.length + " 棵" : "已匯出空白表（未有記錄）");
 }
 
 function escapeScriptJson(obj) {
@@ -4576,6 +4621,10 @@ render();
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(function(){});
 }
+window.addEventListener("pageshow", () => { recoverSheetIfNeeded(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") recoverSheetIfNeeded();
+});
 </script>
 </body>
 </html>
