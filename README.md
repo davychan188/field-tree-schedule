@@ -2,14 +2,14 @@
 
 離線記錄場地樹木評估表（Tree No.、Species Name、DBH、H、S、Condition、Remarks、Recommendation），並匯出 Excel。資料只在你的瀏覽器處理，不會上載到伺服器。
 
-開啟：[https://davychan188.github.io/field-tree-schedule/](https://davychan188.github.io/field-tree-schedule/?v=68)
+開啟：[https://davychan188.github.io/field-tree-schedule/](https://davychan188.github.io/field-tree-schedule/?v=69)
 
 ## iPad mini + Apple Pencil 建議用法
 
 1. 用 **Safari** 打開上面的連結（不要用 Chrome 內的 insite 瀏覽器）。
 2. 點分享按鈕，選 **加入主畫面**。之後當一個 App 打開，第一次載入後，現場無網絡都可以繼續用。
 3. 在「設定 > Apple Pencil」開啟 **Scribble（隨手寫）**，品種欄就可以用 Pencil 直接手寫。
-4. 畫面以 Excel 列表顯示，每頁 10 項，可翻頁繼續填。
+4. 畫面以 Excel 列表顯示，每頁 10 項，可翻頁繼續填。同一個 App 可用於 iPad mini 同一般手機：工具列「版面」可選 **自動**（按螢幕選擇）、**平板** 或 **手機**。手機版會縮小九宮格同對話框，避免按鍵被瀏覽器底欄遮住；平板版維持而家嘅排版。
 5. 填完記得 **匯出 Excel**，或「下載 HTML 備份」。主畫面圖示嘅暫存較穩，但清 App／換機就會冇，備份最穩陣。改錯可以撳工具列嘅 **上一步**（最多 50 步），**重做** 可以再改返去。**清除全部** 要先確認先會刪除資料，之後亦可用上一步復原。要單獨刪除某一棵，先點選該行，再撳 **刪除此樹**（會先確認；若該行已完成並鎖定，確認時會先警告）。
 
 填表方式：
