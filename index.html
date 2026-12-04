@@ -834,7 +834,7 @@
     flex: 0 0 auto;
   }
   @media print {
-    header.app .meta, .toolbar, .bulk-prefix, #numpad, #speciesBar, td.act, th.act, button, .search, .app-ver-mark { display: none !important; }
+    header.app .meta, .toolbar, .bulk-prefix, #numpad, #speciesBar, #hwPad, td.act, th.act, button, .search, .app-ver-mark { display: none !important; }
     body, body.numpad-open { padding: 0; background: #fff; }
     main { padding: 0; }
     .sheet-wrap { box-shadow: none; border: 0; overflow: visible; }
@@ -1119,6 +1119,90 @@
   body.layout-phone #recChoices button { min-height: 52px; font-size: 16px; padding: 8px 10px; }
   body.layout-phone .defect-list { max-height: 36vh; }
 
+  .hw-open-btn { display: none; }
+  body.layout-phone .hw-open-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+  header.app label.job .hw-open-btn {
+    background: #fff;
+    color: var(--green-dark);
+    border-color: #cfe0d5;
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  .field-hw-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .field-hw-row input { flex: 1; min-width: 0; }
+  body.layout-phone .numpad-bar { flex-wrap: wrap; }
+  #hwPad.hw-modal {
+    width: min(560px, calc(100vw - 12px));
+    max-height: calc(var(--vv-h, 100svh) - 10px);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #hwPad.hw-modal::backdrop { background: rgba(0,0,0,.42); }
+  #hwPad .hw-panel {
+    background: #dfe5e1;
+    border: 1px solid #9aa59e;
+    border-radius: 14px;
+    padding: 10px 10px calc(10px + var(--safe-bottom));
+    box-shadow: 0 12px 40px rgba(0,0,0,.28);
+  }
+  #hwPad .hw-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 0 0 8px;
+  }
+  #hwPad .hw-bar .lab { flex: 1; font-weight: 700; color: var(--green-dark); font-size: 14px; min-width: 80px; }
+  #hwPad .hw-bar button { min-height: 36px; padding: 4px 10px; font-size: 13px; }
+  #hwPad .hw-result-row { margin: 0 0 8px; }
+  #hwPad .hw-result { font-size: 16px; font-weight: 700; color: var(--green-dark); min-height: 24px; }
+  #hwPad .hw-alts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  #hwPad .hw-alts button { min-height: 34px; padding: 4px 10px; font-size: 14px; }
+  #hwPad .hw-ime { margin: 0 0 8px; }
+  #hwPad .hw-ime-lab { display: block; font-size: 13px; font-weight: 700; color: var(--green-dark); margin: 0 0 4px; }
+  #hwPad #hwImeInput {
+    width: 100%;
+    border: 2px solid var(--green);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 18px;
+    font-family: inherit;
+    min-height: 48px;
+    background: #fff;
+    color: var(--ink);
+  }
+  #hwCanvas {
+    display: block;
+    width: 100%;
+    height: min(42vh, calc(var(--vv-h, 100svh) * 0.42), 280px);
+    min-height: 160px;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    background: #fff;
+    border: 1px solid #b0b8b3;
+    border-radius: 10px;
+  }
+  #hwPad .hw-hint { margin: 8px 0 0; font-size: 12px; color: #4d5c54; line-height: 1.4; }
+  body.layout-phone #hwCanvas {
+    height: min(38vh, calc(var(--vv-h, 100svh) * 0.40), 260px);
+    min-height: 150px;
+  }
+
 </style>
 </head>
 <body>
@@ -1129,7 +1213,7 @@
   </div>
   <p class="sub">離線記錄 · 每頁 10 項 · Tree No.／尺寸用九宮格 · 品種可打字、手寫或搜尋 TMO 清單</p>
   <div class="meta">
-    <label class="job">工程／檔名 <input id="job" type="text" placeholder="可選，用於匯出檔名" autocomplete="off"></label>
+    <label class="job">工程／檔名 <input id="job" type="text" placeholder="可選，用於匯出檔名" autocomplete="off"><button type="button" class="secondary hw-open-btn" id="jobHw" title="用手寫輸入工程／檔名">手寫</button></label>
     <div class="count" id="count">已記錄 0 棵</div>
   </div>
 </header>
@@ -1137,7 +1221,8 @@
 <div id="speciesBar">
   <div class="species-panel">
     <div class="species-bar-top">
-      <div class="lab">品種（可打字或用 Pencil 手寫）</div>
+      <div class="lab">品種（可打字或手寫）</div>
+      <button type="button" class="secondary hw-open-btn" id="speciesHw" title="用手寫輸入品種">手寫</button>
       <button type="button" class="secondary" id="speciesClear">清空</button>
       <button type="button" class="secondary" id="speciesNext">下一個</button>
       <button type="button" id="speciesDone">完成</button>
@@ -1226,6 +1311,7 @@
   <div class="numpad-panel">
   <div class="numpad-bar">
     <div class="lab" id="numpadLabel">H（m）</div>
+    <button type="button" class="secondary hw-open-btn" id="numpadHw" title="用手寫輸入數字">手寫</button>
     <button type="button" class="danger-lite" id="numpadClear">清除全部</button>
     <button type="button" class="secondary" id="numpadNext">下一個</button>
     <button type="button" id="numpadDone">完成</button>
@@ -1339,7 +1425,7 @@
         <button type="button" class="secondary part-cancel" id="defectPartCancel">取消</button>
       </div>
     </div>
-    <div class="field"><input id="defectFilter" type="search" placeholder="搜尋其他備註"></div>
+    <div class="field field-hw"><div class="field-hw-row"><input id="defectFilter" type="search" placeholder="搜尋其他備註"><button type="button" class="secondary hw-open-btn" id="defectHw" title="用手寫輸入搜尋">手寫</button></div></div>
     <div class="chips" id="defectChips"></div>
     <div class="defect-list" id="defectChoices"></div>
     <div class="modal-actions">
@@ -1359,6 +1445,27 @@
     </div>
   </div>
 </dialog>
+<dialog class="modal hw-modal" id="hwPad" aria-labelledby="hwLabel">
+  <div class="hw-panel">
+    <div class="hw-bar">
+      <div class="lab" id="hwLabel">手寫</div>
+      <button type="button" class="secondary" id="hwUndo">撤銷一筆</button>
+      <button type="button" class="secondary" id="hwClear">清除</button>
+      <button type="button" class="secondary" id="hwCancel">取消</button>
+      <button type="button" id="hwConfirm">確認</button>
+    </div>
+    <div class="hw-result-row">
+      <div class="hw-result" id="hwResult" aria-live="polite">辨識結果：</div>
+      <div class="hw-alts" id="hwAlts"></div>
+    </div>
+    <div class="hw-ime" id="hwImeBox" hidden>
+      <label class="hw-ime-lab" for="hwImeInput">中文請用系統手寫鍵盤輸入</label>
+      <input id="hwImeInput" type="text" inputmode="text" lang="zh-HK" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="點此，再喺鍵盤選手寫或打字">
+    </div>
+    <canvas id="hwCanvas" width="300" height="180" aria-label="手寫板"></canvas>
+    <p class="hw-hint" id="hwHint"></p>
+  </div>
+</dialog>
 <script id="data-store" type="application/json">null</script>
 <datalist id="speciesList"></datalist>
 <datalist id="defectList"></datalist>
@@ -1366,7 +1473,7 @@
 <script>
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE = 10;
-const APP_VER = "69";
+const APP_VER = "70";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -1696,6 +1803,8 @@ function applyLayoutClass() {
   document.body.classList.toggle("layout-phone", compact);
   syncLayoutModeButtons();
   syncNumpadSpace();
+  if (!compact && typeof isHwOpen === "function" && isHwOpen()) closeHwPad(false);
+  else if (typeof isHwOpen === "function" && isHwOpen()) sizeHwCanvas();
 }
 function syncLayoutModeButtons() {
   const cur = parseLayoutMode(state.layoutMode);
@@ -3162,6 +3271,7 @@ function showKeypad(input) {
   }, 50);
 }
 function hideKeypad() {
+  if (typeof isHwOpen === "function" && isHwOpen() && hw.kind && !hwIsTextKind(hw.kind)) closeHwPad(false);
   if (state.numTarget) settleMeasureField(state.numTarget);
   document.body.classList.remove("numpad-open", "mode-treeno", "mode-h", "mode-dbh");
   syncNumpadSpace();
@@ -3352,6 +3462,7 @@ function openSpeciesBar(rowId, cellInput) {
   }, 50);
 }
 function hideSpeciesBar(commit) {
+  if (typeof isHwOpen === "function" && isHwOpen() && hw.kind === "species") closeHwPad(false);
   if (!document.body.classList.contains("species-open")) {
     state.speciesTarget = null;
     return;
@@ -3477,6 +3588,9 @@ function initNumpad() {
     addDbhStem();
   });
   document.addEventListener("pointerdown", ev => {
+    if (ev.target.closest && ev.target.closest("#hwPad")) return;
+    if (ev.target.closest && ev.target.closest(".hw-open-btn")) return;
+    if (typeof isHwOpen === "function" && isHwOpen()) return;
     if (document.body.classList.contains("numpad-open")) {
       if (ev.target.closest(".numpad-panel")) return;
       if (ev.target.matches && ev.target.matches("input") && isPadKey(ev.target.dataset.key)) return;
@@ -3489,6 +3603,944 @@ function initNumpad() {
       hideSpeciesBar(true);
     }
   });
+}
+
+const HWRec = (function(){
+// Offline digit / decimal handwriting recognizer. Node-testable, no DOM.
+const SIZE = 24;
+
+function boundsOf(strokes) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, n = 0;
+  for (const s of strokes) {
+    for (const p of s) {
+      if (!p) continue;
+      n++;
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
+    }
+  }
+  if (!n) return null;
+  return { minX, minY, maxX, maxY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY), n };
+}
+
+function resampleStroke(stroke, step) {
+  if (!stroke || stroke.length < 2) return stroke ? stroke.slice() : [];
+  const out = [stroke[0]];
+  let prev = stroke[0];
+  let acc = 0;
+  for (let i = 1; i < stroke.length; i++) {
+    let cur = stroke[i];
+    let dx = cur.x - prev.x, dy = cur.y - prev.y;
+    let dist = Math.hypot(dx, dy);
+    if (dist < 1e-6) continue;
+    while (acc + dist >= step) {
+      const t = (step - acc) / dist;
+      prev = { x: prev.x + dx * t, y: prev.y + dy * t };
+      out.push(prev);
+      dx = cur.x - prev.x; dy = cur.y - prev.y;
+      dist = Math.hypot(dx, dy);
+      acc = 0;
+    }
+    acc += dist;
+    prev = cur;
+  }
+  out.push(stroke[stroke.length - 1]);
+  return out;
+}
+
+function rasterize(strokes, size) {
+  const img = new Float64Array(size * size);
+  const b = boundsOf(strokes);
+  if (!b) return img;
+  const pad = 0.14;
+  const bw = b.w * (1 + pad * 2);
+  const bh = b.h * (1 + pad * 2);
+  const side = Math.max(bw, bh);
+  const ox = b.minX - (side - b.w) / 2;
+  const oy = b.minY - (side - b.h) / 2;
+  const scale = (size - 1) / side;
+  const thick = 1.15;
+
+  function stamp(x, y, v) {
+    const x0 = Math.floor(x - thick), x1 = Math.ceil(x + thick);
+    const y0 = Math.floor(y - thick), y1 = Math.ceil(y + thick);
+    for (let yy = y0; yy <= y1; yy++) {
+      if (yy < 0 || yy >= size) continue;
+      for (let xx = x0; xx <= x1; xx++) {
+        if (xx < 0 || xx >= size) continue;
+        const d = Math.hypot(xx - x, yy - y);
+        if (d <= thick) {
+          const inc = v * Math.max(0, 1 - d / (thick + 0.15));
+          const i = yy * size + xx;
+          if (inc > img[i]) img[i] = inc;
+        }
+      }
+    }
+  }
+
+  for (const raw of strokes) {
+    const s = resampleStroke(raw, 0.6 / scale);
+    for (let i = 0; i < s.length; i++) {
+      const x = (s[i].x - ox) * scale;
+      const y = (s[i].y - oy) * scale;
+      stamp(x, y, 1);
+    }
+  }
+  return img;
+}
+
+function ncc(a, b) {
+  let ma = 0, mb = 0;
+  const n = a.length;
+  for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
+  ma /= n; mb /= n;
+  let num = 0, da = 0, db = 0;
+  for (let i = 0; i < n; i++) {
+    const xa = a[i] - ma, xb = b[i] - mb;
+    num += xa * xb; da += xa * xa; db += xb * xb;
+  }
+  if (da < 1e-8 || db < 1e-8) return 0;
+  return num / Math.sqrt(da * db);
+}
+
+function bestNcc(img, tmpl) {
+  let best = ncc(img, tmpl);
+  // ±1 px translations
+  const s = SIZE;
+  const shifted = new Float64Array(s * s);
+  for (const dy of [-1, 0, 1]) {
+    for (const dx of [-1, 0, 1]) {
+      if (!dx && !dy) continue;
+      shifted.fill(0);
+      for (let y = 0; y < s; y++) {
+        const sy = y + dy;
+        if (sy < 0 || sy >= s) continue;
+        for (let x = 0; x < s; x++) {
+          const sx = x + dx;
+          if (sx < 0 || sx >= s) continue;
+          shifted[y * s + x] = img[sy * s + sx];
+        }
+      }
+      const v = ncc(shifted, tmpl);
+      if (v > best) best = v;
+    }
+  }
+  return best;
+}
+
+function inkMask(img, size, thr) {
+  const m = new Uint8Array(size * size);
+  for (let i = 0; i < img.length; i++) m[i] = img[i] >= thr ? 1 : 0;
+  return m;
+}
+
+function countHoles(img) {
+  const s = SIZE;
+  const m = inkMask(img, s, 0.42);
+  const seen = new Uint8Array(s * s);
+  const q = [];
+  function push(i) {
+    if (i < 0 || i >= s * s || seen[i] || m[i]) return;
+    seen[i] = 1;
+    q.push(i);
+  }
+  for (let x = 0; x < s; x++) { push(x); push((s - 1) * s + x); }
+  for (let y = 0; y < s; y++) { push(y * s); push(y * s + s - 1); }
+  for (let qi = 0; qi < q.length; qi++) {
+    const i = q[qi], x = i % s, y = (i / s) | 0;
+    if (x > 0) push(i - 1);
+    if (x + 1 < s) push(i + 1);
+    if (y > 0) push(i - s);
+    if (y + 1 < s) push(i + s);
+  }
+  let holes = 0;
+  const holeYs = [];
+  const holeAreas = [];
+  const minArea = 8;
+  for (let i = 0; i < s * s; i++) {
+    if (seen[i] || m[i]) continue;
+    let sy = 0, sc = 0;
+    q.length = 0;
+    seen[i] = 1;
+    q.push(i);
+    for (let qi = 0; qi < q.length; qi++) {
+      const j = q[qi], x = j % s, y = (j / s) | 0;
+      sy += y; sc++;
+      if (x > 0 && !seen[j - 1] && !m[j - 1]) { seen[j - 1] = 1; q.push(j - 1); }
+      if (x + 1 < s && !seen[j + 1] && !m[j + 1]) { seen[j + 1] = 1; q.push(j + 1); }
+      if (y > 0 && !seen[j - s] && !m[j - s]) { seen[j - s] = 1; q.push(j - s); }
+      if (y + 1 < s && !seen[j + s] && !m[j + s]) { seen[j + s] = 1; q.push(j + s); }
+    }
+    if (sc >= minArea) {
+      holes++;
+      holeYs.push(sy / sc / (s - 1));
+      holeAreas.push(sc);
+    }
+  }
+  const holeY = holeYs.length ? holeYs.reduce((a, b) => a + b, 0) / holeYs.length : 0.5;
+  return { holes, holeY, holeYs, holeAreas };
+}
+
+function projections(img) {
+  const s = SIZE;
+  const rows = new Float64Array(s);
+  const cols = new Float64Array(s);
+  let sum = 0, cy = 0, cx = 0;
+  let topInk = 0, botInk = 0, leftInk = 0, rightInk = 0;
+  for (let y = 0; y < s; y++) {
+    for (let x = 0; x < s; x++) {
+      const v = img[y * s + x];
+      rows[y] += v; cols[x] += v; sum += v;
+      cy += v * y; cx += v * x;
+      if (y < s / 2) topInk += v; else botInk += v;
+      if (x < s / 2) leftInk += v; else rightInk += v;
+    }
+  }
+  return {
+    rows, cols, sum,
+    cy: sum ? cy / sum / (s - 1) : 0.5,
+    cx: sum ? cx / sum / (s - 1) : 0.5,
+    topInk, botInk, leftInk, rightInk
+  };
+}
+
+function strokeStats(strokes) {
+  const b = boundsOf(strokes);
+  if (!b) return null;
+  let len = 0;
+  let startAng = 0, endAng = 0;
+  const dirs = new Float64Array(8);
+  for (const s of strokes) {
+    if (!s || s.length < 2) continue;
+    const a0 = s[0], a1 = s[1];
+    startAng = Math.atan2(a1.y - a0.y, a1.x - a0.x);
+    const b0 = s[s.length - 2], b1 = s[s.length - 1];
+    endAng = Math.atan2(b1.y - b0.y, b1.x - b0.x);
+    for (let i = 1; i < s.length; i++) {
+      const dx = s[i].x - s[i - 1].x, dy = s[i].y - s[i - 1].y;
+      const d = Math.hypot(dx, dy);
+      if (d < 1e-6) continue;
+      len += d;
+      let ang = Math.atan2(dy, dx);
+      if (ang < 0) ang += Math.PI * 2;
+      const bin = Math.min(7, (ang / (Math.PI / 4)) | 0);
+      dirs[bin] += d;
+    }
+  }
+  const aspect = b.w / b.h;
+  return { bounds: b, aspect, len, startAng, endAng, dirs, strokes: strokes.length };
+}
+
+function path(pts) {
+  const s = [];
+  for (let i = 0; i < pts.length; i += 2) s.push({ x: pts[i], y: pts[i + 1] });
+  return s;
+}
+
+function oval(cx, cy, rx, ry, n, a0, a1, cw) {
+  const s = [];
+  const dir = cw ? -1 : 1;
+  let span = a1 - a0;
+  if (cw && span > 0) span -= Math.PI * 2;
+  if (!cw && span < 0) span += Math.PI * 2;
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + dir * Math.abs(span) * (i / n) * (cw ? 1 : 1);
+    // fix: use span which already has sign
+    const ang = a0 + span * (i / n);
+    s.push({ x: cx + rx * Math.cos(ang), y: cy + ry * Math.sin(ang) });
+  }
+  return s;
+}
+
+function buildTemplates() {
+  const T = {
+    "0": [], "1": [], "2": [], "3": [], "4": [],
+    "5": [], "6": [], "7": [], "8": [], "9": [], ".": []
+  };
+  function add(ch, strokes) { T[ch].push(rasterize(strokes, SIZE)); }
+
+  // 0: ovals
+  add("0", [oval(50, 50, 28, 38, 48, 0, Math.PI * 2, false)]);
+  add("0", [oval(50, 50, 24, 40, 48, 0.2, Math.PI * 2 + 0.2, true)]);
+  add("0", [oval(50, 50, 32, 36, 48, -Math.PI / 2, Math.PI * 1.5, false)]);
+
+  // 1: verticals, optional serif
+  add("1", [path([50, 8, 50, 92])]);
+  add("1", [path([40, 18, 52, 8, 52, 92])]);
+  add("1", [path([46, 10, 46, 92]), path([36, 92, 58, 92])]);
+  add("1", [path([55, 12, 55, 90])]);
+
+  // 2
+  add("2", [path([22, 28, 30, 14, 55, 10, 78, 24, 70, 42, 40, 62, 22, 86, 80, 86])]);
+  add("2", [path([25, 22, 50, 8, 78, 22, 70, 40, 22, 88, 82, 88])]);
+  add("2", [path([20, 30, 40, 12, 70, 16, 76, 36, 24, 90]), path([24, 90, 82, 90])]);
+
+  // 3
+  add("3", [path([24, 16, 70, 14, 80, 32, 60, 48, 42, 50, 76, 58, 80, 76, 62, 90, 24, 84])]);
+  add("3", [path([22, 20, 72, 12, 78, 36, 48, 50, 78, 62, 74, 84, 30, 88])]);
+  add("3", [path([26, 18, 74, 20, 74, 44, 46, 50]), path([46, 50, 78, 58, 76, 84, 28, 86])]);
+
+  // 4
+  add("4", [path([66, 8, 18, 62, 86, 62]), path([70, 8, 70, 92])]);
+  add("4", [path([60, 10, 20, 70, 80, 70]), path([62, 10, 62, 92])]);
+  add("4", [path([58, 8, 22, 58, 84, 58, 84, 58]), path([72, 8, 72, 92])]);
+  add("4", [path([24, 58, 70, 10, 70, 92]), path([24, 58, 86, 58])]);
+
+  // 5
+  add("5", [path([76, 12, 28, 12, 24, 48, 60, 40, 82, 58, 76, 82, 48, 92, 22, 80])]);
+  add("5", [path([30, 12, 30, 44, 62, 40, 82, 58, 74, 86, 36, 92, 18, 78]), path([30, 12, 78, 12])]);
+  add("5", [path([72, 14, 26, 14, 26, 46, 70, 46, 80, 70, 60, 90, 24, 84])]);
+
+  // 6
+  add("6", [path([72, 18, 50, 8, 28, 28, 26, 70, 44, 92, 74, 80, 76, 56, 50, 46, 30, 62])]);
+  add("6", [oval(50, 64, 24, 22, 36, -Math.PI * 0.2, Math.PI * 1.6, false).concat([])]);
+  // 6 as a down stroke plus loop
+  add("6", [path([68, 12, 36, 16, 24, 48, 28, 80, 54, 92, 78, 74, 70, 52, 42, 50, 28, 70])]);
+  add("6", [path([60, 8, 28, 30, 26, 72, 48, 92, 76, 78, 74, 58, 48, 50, 30, 68])]);
+
+  // 7
+  add("7", [path([20, 12, 82, 12, 40, 92])]);
+  add("7", [path([18, 14, 80, 14, 70, 14, 36, 92])]);
+  add("7", [path([20, 12, 82, 12, 50, 92]), path([36, 48, 68, 48])]);
+  add("7", [path([22, 16, 78, 16, 42, 90])]);
+
+  // 8
+  add("8", [
+    oval(50, 30, 22, 20, 28, Math.PI * 0.5, Math.PI * 2.5, false).concat(
+      oval(50, 70, 24, 22, 28, -Math.PI * 0.5, Math.PI * 1.5, true).slice(1)
+    )
+  ]);
+  add("8", [path([50, 10, 22, 24, 28, 46, 70, 54, 76, 80, 50, 94, 22, 80, 30, 56, 72, 46, 76, 22, 50, 10])]);
+  add("8", [path([48, 8, 20, 28, 48, 48, 80, 28, 48, 8]), path([48, 48, 18, 72, 48, 94, 82, 72, 48, 48])]);
+  add("8", [path([50, 12, 26, 26, 30, 44, 70, 56, 74, 80, 48, 92, 24, 80, 32, 58, 70, 44, 72, 24, 50, 12])]);
+
+  // 9
+  add("9", [path([70, 40, 50, 8, 24, 22, 26, 42, 52, 52, 72, 30, 70, 20, 64, 50, 50, 92])]);
+  add("9", [path([72, 28, 50, 8, 24, 22, 28, 46, 60, 50, 74, 24, 66, 60, 40, 92])]);
+  add("9", [path([68, 10, 68, 92]), path([68, 12, 30, 8, 18, 30, 36, 48, 68, 36])]);
+  add("9", [path([30, 16, 58, 6, 78, 24, 70, 46, 40, 50, 26, 28, 48, 12, 74, 30, 60, 92])]);
+
+  // dot
+  add(".", [path([50, 50, 52, 52, 50, 54, 48, 52, 50, 50])]);
+  add(".", [path([50, 48, 50, 52])]);
+
+  return T;
+}
+
+const TEMPLATES = buildTemplates();
+
+function geomScores(st, holes, proj) {
+  const scores = { "0":0,"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"7":0,"8":0,"9":0,".":0 };
+  const a = st.aspect;
+  const h = holes.holes;
+  const hy = holes.holeY;
+  const topR = proj.sum ? proj.topInk / proj.sum : 0.5;
+  const leftR = proj.sum ? proj.leftInk / proj.sum : 0.5;
+
+  if (h === 0 && a < 0.42) scores["1"] += 0.45;
+  if (h === 0 && a < 0.28) scores["1"] += 0.2;
+  if (h === 1 && a > 0.55 && a < 1.2 && hy > 0.32 && hy < 0.68) scores["0"] += 0.28;
+  if (h === 1 && hy > 0.55) { scores["6"] += 0.32; scores["0"] -= 0.08; }
+  if (h === 1 && hy < 0.45) { scores["9"] += 0.32; scores["0"] -= 0.08; }
+  if (h >= 2) scores["8"] += 0.4;
+  if (h === 0 && a > 0.4) scores["7"] += 0.12;
+  if (h === 0 && a < 0.55 && topR < 0.4) scores["7"] += 0.08;
+  if (st.strokes >= 2) { scores["4"] += 0.1; scores["5"] += 0.04; }
+  if (leftR < 0.4) scores["3"] += 0.06;
+  return scores;
+}
+
+function recognizeGlyph(strokes, opts) {
+  opts = opts || {};
+  const allowDecimal = !!opts.allowDecimal;
+  const st = strokeStats(strokes);
+  if (!st) return { ch: "", score: 0, alts: [] };
+  const b = st.bounds;
+  const canvasMin = opts.canvasMin || 0;
+  if (allowDecimal && canvasMin && Math.max(b.w, b.h) < canvasMin * 0.12 && st.len < canvasMin * 0.35) {
+    return { ch: ".", score: 0.95, alts: [] };
+  }
+  // Isolated tiny mark without canvas size: treat as dot if compact
+  if (b.w < 12 && b.h < 12 && st.len < 28 && st.strokes <= 2) {
+    if (allowDecimal) return { ch: ".", score: 0.9, alts: [] };
+    return { ch: "", score: 0, alts: [] };
+  }
+
+  const img = rasterize(strokes, SIZE);
+  const holes = countHoles(img);
+  const proj = projections(img);
+  const geo = geomScores(st, holes, proj);
+
+  const ranked = [];
+  const classes = allowDecimal
+    ? ["0","1","2","3","4","5","6","7","8","9","."]
+    : ["0","1","2","3","4","5","6","7","8","9"];
+  for (const ch of classes) {
+    let corr = 0;
+    const tm = TEMPLATES[ch];
+    for (const t of tm) {
+      const c = bestNcc(img, t);
+      if (c > corr) corr = c;
+    }
+    // dots are special; don't let them win on large glyphs
+    let g = geo[ch] || 0;
+    if (ch === ".") {
+      const small = Math.max(b.w, b.h);
+      if (small > 28 && st.len > 50) g -= 1.2;
+      else if (allowDecimal && small < 18) g += 0.6;
+    }
+    const score = corr * 2.2 + g * 0.55;
+    ranked.push({ ch, score, corr, g });
+  }
+  ranked.sort((a, b) => b.score - a.score);
+  const best = ranked[0];
+  const alts = ranked.slice(1, 3).filter(x => best.score - x.score < 0.45 && x.corr > 0.4).map(x => x.ch);
+  if (!best || (best.corr < 0.22 && best.g < 0.25)) {
+    return { ch: "", score: 0, alts: [], detail: ranked };
+  }
+  return { ch: best.ch, score: best.score, corr: best.corr, alts, detail: ranked };
+}
+
+function clusterStrokes(strokes, gapFactor) {
+  const items = strokes.map((s, i) => {
+    const b = boundsOf([s]);
+    return { i, s, b };
+  }).filter(x => x.b);
+  if (!items.length) return [];
+  const heights = items.map(x => x.b.h).sort((a, b) => a - b);
+  const medH = heights[Math.floor(heights.length / 2)] || 20;
+  const gap = Math.max(6, medH * (gapFactor || 0.16));
+  items.sort((a, b) => a.b.minX - b.b.minX);
+  const groups = [];
+  function overlapOrClose(g, it) {
+    const overlap = Math.min(g.maxX, it.b.maxX) - Math.max(g.minX, it.b.minX);
+    if (overlap > Math.min(g.maxX - g.minX, it.b.w) * 0.12) return true;
+    return it.b.minX <= g.maxX + gap;
+  }
+  for (const it of items) {
+    let placed = false;
+    for (const g of groups) {
+      if (overlapOrClose(g, it)) {
+        g.strokes.push(it.s);
+        g.minX = Math.min(g.minX, it.b.minX);
+        g.maxX = Math.max(g.maxX, it.b.maxX);
+        g.minY = Math.min(g.minY, it.b.minY);
+        g.maxY = Math.max(g.maxY, it.b.maxY);
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      groups.push({
+        strokes: [it.s],
+        minX: it.b.minX, maxX: it.b.maxX, minY: it.b.minY, maxY: it.b.maxY
+      });
+    }
+  }
+  groups.sort((a, b) => a.minX - b.minX);
+  return groups;
+}
+
+function strokeCx(s) {
+  const b = boundsOf([s]);
+  return b ? (b.minX + b.maxX) / 2 : 0;
+}
+function xHistogram(strokes, bins) {
+  const b = boundsOf(strokes);
+  if (!b) return { hist: [], b: null };
+  const hist = new Float64Array(bins);
+  const w = Math.max(1, b.w);
+  for (const s of strokes) {
+    for (const p of s) {
+      if (!p) continue;
+      let i = Math.floor(((p.x - b.minX) / w) * bins);
+      if (i < 0) i = 0;
+      if (i >= bins) i = bins - 1;
+      hist[i] += 1;
+    }
+  }
+  const smooth = new Float64Array(bins);
+  for (let i = 0; i < bins; i++) {
+    const a = hist[i ? i - 1 : i], c = hist[i], d = hist[i + 1 < bins ? i + 1 : i];
+    smooth[i] = (a + c + c + d) / 4;
+  }
+  return { hist: smooth, raw: hist, b };
+}
+function splitWideGroup(group) {
+  const w = group.maxX - group.minX, h = Math.max(1, group.maxY - group.minY);
+  if (w < h * 1.05) return [group];
+  const bins = 24;
+  const { hist, b } = xHistogram(group.strokes, bins);
+  if (!b) return [group];
+  let peak = 0;
+  for (const v of hist) if (v > peak) peak = v;
+  if (peak < 3) return [group];
+  const valleys = [];
+  const lo = Math.max(3, Math.floor(bins * 0.12));
+  const hi = Math.min(bins - 4, Math.ceil(bins * 0.88));
+  for (let i = lo; i <= hi; i++) {
+    if (hist[i] <= hist[i - 1] && hist[i] <= hist[i + 1] && hist[i] < peak * 0.38) {
+      valleys.push({ i, v: hist[i] });
+    }
+  }
+  if (!valleys.length) return [group];
+  valleys.sort((a, c) => a.v - c.v);
+  const cutX = b.minX + ((valleys[0].i + 0.5) / bins) * b.w;
+  const left = [], right = [];
+  for (const s of group.strokes) {
+    if (strokeCx(s) < cutX) left.push(s); else right.push(s);
+  }
+  if (!left.length || !right.length) return [group];
+  const mk = (ss) => {
+    const bb = boundsOf(ss);
+    return { strokes: ss, minX: bb.minX, maxX: bb.maxX, minY: bb.minY, maxY: bb.maxY };
+  };
+  return splitWideGroup(mk(left)).concat(splitWideGroup(mk(right)));
+}
+function recognizeStrokes(strokes, opts) {
+  opts = opts || {};
+  const allowDecimal = !!opts.allowDecimal;
+  if (!strokes || !strokes.length) return { text: "", alts: [], glyphs: [] };
+  const groups = clusterStrokes(strokes).reduce((acc, g) => acc.concat(splitWideGroup(g)), []);
+  const allB = boundsOf(strokes);
+  const tall = allB ? allB.h : 0;
+  const glyphs = [];
+  for (const g of groups) {
+    const gw = g.maxX - g.minX, gh = g.maxY - g.minY;
+    if (allowDecimal && tall && Math.max(gw, gh) < tall * 0.22 && gw * gh < (tall * tall) * 0.06) {
+      glyphs.push({ ch: ".", score: 0.9, alts: [], strokes: g.strokes });
+      continue;
+    }
+    const r = recognizeGlyph(g.strokes, opts);
+    if (!allowDecimal && r.ch === ".") r.ch = "";
+    if (!r.ch && !allowDecimal) {
+      // tiny unmarked scribble should not invent a digit
+    }
+    glyphs.push({ ch: r.ch, score: r.score, alts: r.alts, corr: r.corr, strokes: g.strokes, detail: r.detail });
+  }
+  const text = glyphs.map(g => g.ch).join("");
+  // Build a couple of alternative strings from per-glyph alts
+  const alts = [];
+  glyphs.forEach((g, i) => {
+    (g.alts || []).forEach(ch => {
+      const arr = glyphs.map(x => x.ch);
+      arr[i] = ch;
+      const t = arr.join("");
+      if (t && t !== text && alts.indexOf(t) < 0) alts.push(t);
+    });
+  });
+  return { text, alts: alts.slice(0, 3), glyphs };
+}
+
+function sanitizeNumber(text, allowDecimal) {
+  let s = String(text || "").replace(/[^\d.]/g, "");
+  if (!allowDecimal) return s.replace(/\./g, "");
+  const i = s.indexOf(".");
+  if (i >= 0) s = s.slice(0, i + 1) + s.slice(i + 1).replace(/\./g, "");
+  return s;
+}
+
+return { recognizeStrokes: recognizeStrokes, sanitizeNumber: sanitizeNumber };
+})();
+
+/* Phone-layout finger handwriting pad. Tablet / 平板 layout stays unchanged. */
+const hw = {
+  kind: null,
+  strokes: [],
+  current: null,
+  pointerId: null,
+  result: "",
+  alts: [],
+  imeUser: false,
+  recTimer: 0,
+  dpr: 1,
+  canvasCssW: 0,
+  canvasCssH: 0
+};
+function hwIsTextKind(kind) {
+  return kind === "species" || kind === "remarks" || kind === "job";
+}
+function hwAllowDecimal(kind) {
+  return kind === "h" || kind === "s" || kind === "dbh";
+}
+function hwTitle(kind) {
+  if (kind === "treeNo") return "手寫 Tree No.";
+  if (kind === "h") return "手寫 H（高度 m）";
+  if (kind === "s") return "手寫 S（冠幅 m）";
+  if (kind === "dbh") return "手寫 DBH（胸徑 mm）";
+  if (kind === "species") return "手寫品種";
+  if (kind === "remarks") return "手寫備註搜尋";
+  if (kind === "job") return "手寫工程／檔名";
+  return "手寫";
+}
+function isHwOpen() {
+  const dlg = document.getElementById("hwPad");
+  return !!(dlg && dlg.open);
+}
+function hwRedrawCanvas() {
+  const canvas = document.getElementById("hwCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const dpr = hw.dpr || 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = hw.canvasCssW || canvas.getBoundingClientRect().width;
+  const h = hw.canvasCssH || canvas.getBoundingClientRect().height;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = "#e6ebe8";
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 3; i++) {
+    const y = (h * i) / 3;
+    ctx.beginPath(); ctx.moveTo(12, y); ctx.lineTo(w - 12, y); ctx.stroke();
+  }
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#15231c";
+  ctx.lineWidth = 5.5;
+  const all = hw.current ? hw.strokes.concat([hw.current]) : hw.strokes;
+  for (let s = 0; s < all.length; s++) {
+    const pts = all[s];
+    if (!pts || pts.length < 1) continue;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    if (pts.length === 1) {
+      ctx.arc(pts[0].x, pts[0].y, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#15231c";
+      ctx.fill();
+    } else ctx.stroke();
+  }
+}
+function sizeHwCanvas() {
+  const canvas = document.getElementById("hwCanvas");
+  if (!canvas || !isHwOpen()) return;
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(180, Math.round(rect.width));
+  const h = Math.max(140, Math.round(rect.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  hw.dpr = dpr;
+  hw.canvasCssW = w;
+  hw.canvasCssH = h;
+  const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  if (canvas.width !== bw || canvas.height !== bh) {
+    canvas.width = bw;
+    canvas.height = bh;
+  }
+  hwRedrawCanvas();
+}
+function renderHwResult() {
+  const box = document.getElementById("hwResult");
+  const alts = document.getElementById("hwAlts");
+  if (box) {
+    if (hw.result) box.textContent = "辨識結果：" + hw.result;
+    else if (hw.strokes.length) box.textContent = "辨識結果：未能辨識，請再寫一次或改用九宮格";
+    else box.textContent = "辨識結果：";
+  }
+  if (alts) {
+    alts.replaceChildren();
+    (hw.alts || []).forEach(t => {
+      if (!t || t === hw.result) return;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "secondary hw-alt";
+      b.textContent = t;
+      b.addEventListener("click", ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        hw.result = t;
+        if (hwIsTextKind(hw.kind)) {
+          const ime = document.getElementById("hwImeInput");
+          if (ime && !hw.imeUser) ime.value = t;
+        }
+        renderHwResult();
+      });
+      alts.appendChild(b);
+    });
+  }
+}
+function runHwRecognize() {
+  if (!hw.strokes.length) {
+    hw.result = "";
+    hw.alts = [];
+    renderHwResult();
+    return;
+  }
+  const allowDecimal = hwAllowDecimal(hw.kind);
+  const digitsOnly = hw.kind === "treeNo" || hw.kind === "h" || hw.kind === "s" || hw.kind === "dbh";
+  const rec = HWRec.recognizeStrokes(hw.strokes, {
+    allowDecimal: allowDecimal || !digitsOnly,
+    canvasMin: Math.min(hw.canvasCssW || 0, hw.canvasCssH || 0)
+  });
+  let text = rec.text || "";
+  if (digitsOnly) text = HWRec.sanitizeNumber(text, allowDecimal);
+  hw.result = text;
+  hw.alts = (rec.alts || []).map(t => digitsOnly ? HWRec.sanitizeNumber(t, allowDecimal) : t).filter(t => t && t !== text);
+  if (hwIsTextKind(hw.kind)) {
+    const ime = document.getElementById("hwImeInput");
+    if (ime && !hw.imeUser && text) ime.value = text;
+  }
+  renderHwResult();
+}
+function scheduleHwRecognize() {
+  clearTimeout(hw.recTimer);
+  hw.recTimer = setTimeout(runHwRecognize, 220);
+}
+function hwCanvasPoint(ev, canvas) {
+  const r = canvas.getBoundingClientRect();
+  return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+}
+function applyHwValue(text) {
+  const kind = hw.kind;
+  if (kind === "job") {
+    const input = document.getElementById("job");
+    if (!input) return false;
+    input.value = text;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  }
+  if (kind === "species") {
+    const box = document.getElementById("speciesInput");
+    if (!box || !document.body.classList.contains("species-open")) return false;
+    box.value = text;
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  }
+  if (kind === "remarks") {
+    const box = document.getElementById("defectFilter");
+    if (!box) return false;
+    box.value = text;
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  }
+  const input = state.numTarget;
+  if (!input || input.dataset.key !== kind) return false;
+  const row = rowFromInput(input);
+  if (rejectLocked(row)) return false;
+  if (kind === "dbh") {
+    if (!dbhEdit) {
+      if (row) initDbhEdit(row);
+    }
+    if (!dbhEdit) return false;
+    if (!dbhEdit.started) startFreshDbhSet();
+    dbhEdit.buffer = text;
+    markDbhDirty();
+    applyLiveDbhToRow();
+    return true;
+  }
+  if (kind === "treeNo") {
+    const cur = parseTreeNo(input.value);
+    cur.rest = HWRec.sanitizeNumber(text, false);
+    input.value = formatTreeNo(cur);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    syncPrefixButtons();
+    return true;
+  }
+  if (kind === "h" || kind === "s") {
+    if (measureInputMatchesStash(input)) state.measureStash.dirty = true;
+    input.value = HWRec.sanitizeNumber(text, true);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    return true;
+  }
+  return false;
+}
+function confirmHwPad() {
+  let text = hw.result || "";
+  if (hwIsTextKind(hw.kind)) {
+    const ime = document.getElementById("hwImeInput");
+    const typed = ime ? String(ime.value || "").trim() : "";
+    text = typed !== "" ? String(ime.value || "") : text;
+  }
+  if (!String(text).trim()) {
+    toast(hwIsTextKind(hw.kind) ? "請先手寫或用系統手寫鍵盤輸入，再撳確認" : "未能辨識，請再寫一次或改用九宮格");
+    return;
+  }
+  if (!applyHwValue(text)) {
+    toast("未能寫入，請再試一次");
+    return;
+  }
+  closeHwPad(false);
+}
+function resetHwPadState() {
+  clearTimeout(hw.recTimer);
+  hw.kind = null;
+  hw.strokes = [];
+  hw.current = null;
+  hw.pointerId = null;
+  hw.result = "";
+  hw.alts = [];
+  hw.imeUser = false;
+}
+function closeHwPad(apply) {
+  if (apply) confirmHwPad();
+  clearTimeout(hw.recTimer);
+  const dlg = document.getElementById("hwPad");
+  if (dlg && dlg.open) dlg.close();
+  resetHwPadState();
+  const ime = document.getElementById("hwImeInput");
+  if (ime) ime.value = "";
+}
+function openHwPad(kind) {
+  if (effectiveLayout() !== "phone") {
+    toast("手寫輸入只喺手機版面使用");
+    return;
+  }
+  if (kind === "treeNo" || kind === "h" || kind === "s" || kind === "dbh") {
+    const input = state.numTarget;
+    if (!input || input.dataset.key !== kind) {
+      toast("請先揀要填嘅欄位");
+      return;
+    }
+    if (rejectLocked(rowFromInput(input))) return;
+  }
+  if (kind === "species" && !document.body.classList.contains("species-open")) return;
+  const dlg = document.getElementById("hwPad");
+  if (!dlg) return;
+  if (dlg.open) closeHwPad(false);
+  hw.kind = kind;
+  hw.strokes = [];
+  hw.current = null;
+  hw.pointerId = null;
+  hw.result = "";
+  hw.alts = [];
+  hw.imeUser = false;
+  document.getElementById("hwLabel").textContent = hwTitle(kind);
+  const textMode = hwIsTextKind(kind);
+  const imeBox = document.getElementById("hwImeBox");
+  const ime = document.getElementById("hwImeInput");
+  const hint = document.getElementById("hwHint");
+  if (imeBox) imeBox.hidden = !textMode;
+  if (ime) {
+    ime.value = "";
+    if (kind === "species") {
+      const box = document.getElementById("speciesInput");
+      if (box && box.value) { ime.value = box.value; hw.imeUser = true; }
+    } else if (kind === "remarks") {
+      const box = document.getElementById("defectFilter");
+      if (box && box.value) { ime.value = box.value; hw.imeUser = true; }
+    } else if (kind === "job") {
+      const box = document.getElementById("job");
+      if (box && box.value) { ime.value = box.value; hw.imeUser = true; }
+    }
+  }
+  if (hint) {
+    if (kind === "treeNo") hint.textContent = "用手指寫號碼數字，寫完撳確認。前綴 T／AT／TG 會保留。可撤銷一筆或清除重寫。";
+    else if (kind === "h" || kind === "s" || kind === "dbh") hint.textContent = "用手指寫數字（可用小數），寫完撳確認。可撤銷一筆或清除重寫。離線即可辨識。";
+    else hint.textContent = "數字可用手寫板離線辨識。中文請點下面輸入欄，再喺 iPhone 鍵盤選「手寫」。確認後會寫入欄位。";
+  }
+  renderHwResult();
+  dlg.showModal();
+  requestAnimationFrame(() => {
+    sizeHwCanvas();
+    if (textMode && ime) {
+      try { ime.focus({ preventScroll: true }); } catch (e) {}
+    }
+  });
+}
+function initHandwriting() {
+  const canvas = document.getElementById("hwCanvas");
+  const dlg = document.getElementById("hwPad");
+  if (!canvas || !dlg) return;
+  const onDown = ev => {
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    if (hw.pointerId != null) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+    hw.pointerId = ev.pointerId;
+    hw.current = [hwCanvasPoint(ev, canvas)];
+    hwRedrawCanvas();
+  };
+  const onMove = ev => {
+    if (hw.pointerId !== ev.pointerId || !hw.current) return;
+    ev.preventDefault();
+    const p = hwCanvasPoint(ev, canvas);
+    const last = hw.current[hw.current.length - 1];
+    if (last && Math.hypot(p.x - last.x, p.y - last.y) < 0.6) return;
+    hw.current.push(p);
+    hwRedrawCanvas();
+  };
+  const onUp = ev => {
+    if (hw.pointerId !== ev.pointerId) return;
+    ev.preventDefault();
+    try { canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
+    if (hw.current && hw.current.length) hw.strokes.push(hw.current);
+    hw.current = null;
+    hw.pointerId = null;
+    hwRedrawCanvas();
+    scheduleHwRecognize();
+  };
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
+  canvas.addEventListener("contextmenu", ev => ev.preventDefault());
+  document.getElementById("hwUndo").addEventListener("click", ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    hw.strokes.pop();
+    hw.current = null;
+    hwRedrawCanvas();
+    runHwRecognize();
+  });
+  document.getElementById("hwClear").addEventListener("click", ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    hw.strokes = [];
+    hw.current = null;
+    hw.result = "";
+    hw.alts = [];
+    if (hwIsTextKind(hw.kind) && !hw.imeUser) {
+      const ime = document.getElementById("hwImeInput");
+      if (ime) ime.value = "";
+    }
+    hwRedrawCanvas();
+    renderHwResult();
+  });
+  document.getElementById("hwCancel").addEventListener("click", ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    closeHwPad(false);
+  });
+  document.getElementById("hwConfirm").addEventListener("click", ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    confirmHwPad();
+  });
+  dlg.addEventListener("cancel", ev => {
+    ev.preventDefault();
+    closeHwPad(false);
+  });
+  dlg.addEventListener("click", ev => {
+    if (ev.target === dlg) closeHwPad(false);
+  });
+  const ime = document.getElementById("hwImeInput");
+  if (ime) {
+    ime.addEventListener("input", () => { hw.imeUser = true; });
+    ime.addEventListener("keydown", ev => {
+      if (ev.key === "Enter") { ev.preventDefault(); confirmHwPad(); }
+    });
+  }
+  const bind = (id, kind) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("pointerdown", ev => { ev.preventDefault(); ev.stopPropagation(); });
+    el.addEventListener("click", ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      openHwPad(kind);
+    });
+  };
+  const numBtn = document.getElementById("numpadHw");
+  if (numBtn) {
+    numBtn.addEventListener("pointerdown", ev => { ev.preventDefault(); ev.stopPropagation(); });
+    numBtn.addEventListener("click", ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      const input = state.numTarget;
+      const kind = input && input.dataset ? input.dataset.key : "";
+      if (kind === "treeNo" || kind === "h" || kind === "s" || kind === "dbh") openHwPad(kind);
+      else toast("請先揀要填嘅欄位");
+    });
+  }
+  bind("speciesHw", "species");
+  bind("defectHw", "remarks");
+  bind("jobHw", "job");
 }
 
 /* ---------- zip / xlsx ---------- */
@@ -4861,6 +5913,7 @@ function syncAppVerMark() {
 }
 initNumpad();
 initSpeciesBar();
+initHandwriting();
 load();
 initBulkPrefix();
 initViewFilter();
