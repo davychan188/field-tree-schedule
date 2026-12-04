@@ -1141,6 +1141,8 @@
   }
   .field-hw-row input { flex: 1; min-width: 0; }
   body.layout-phone .numpad-bar { flex-wrap: wrap; }
+  /* H / S / DBH use the number keypad only; handwriting stays on Tree No. */
+  body.layout-phone:not(.mode-treeno) #numpadHw { display: none; }
   #hwPad.hw-modal {
     width: min(560px, calc(100vw - 12px));
     max-height: calc(var(--vv-h, 100svh) - 10px);
@@ -1473,7 +1475,7 @@
 <script>
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE = 10;
-const APP_VER = "70";
+const APP_VER = "71";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -3257,6 +3259,12 @@ function showKeypad(input) {
   document.body.classList.toggle("mode-treeno", key === "treeNo");
   document.body.classList.toggle("mode-h", key === "h");
   document.body.classList.toggle("mode-dbh", key === "dbh");
+  const numHw = document.getElementById("numpadHw");
+  if (numHw) {
+    const showHw = key === "treeNo";
+    numHw.hidden = !showHw;
+    numHw.setAttribute("aria-hidden", showHw ? "false" : "true");
+  }
   syncPrefixButtons();
   syncHOptions();
   renderNumpadKeys(key);
@@ -4386,7 +4394,8 @@ function openHwPad(kind) {
     toast("手寫輸入只喺手機版面使用");
     return;
   }
-  if (kind === "treeNo" || kind === "h" || kind === "s" || kind === "dbh") {
+  if (kind === "h" || kind === "s" || kind === "dbh") return;
+  if (kind === "treeNo") {
     const input = state.numTarget;
     if (!input || input.dataset.key !== kind) {
       toast("請先揀要填嘅欄位");
@@ -4534,7 +4543,7 @@ function initHandwriting() {
       ev.preventDefault(); ev.stopPropagation();
       const input = state.numTarget;
       const kind = input && input.dataset ? input.dataset.key : "";
-      if (kind === "treeNo" || kind === "h" || kind === "s" || kind === "dbh") openHwPad(kind);
+      if (kind === "treeNo") openHwPad(kind);
       else toast("請先揀要填嘅欄位");
     });
   }
