@@ -1475,7 +1475,7 @@
 <script>
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE = 10;
-const APP_VER = "71";
+const APP_VER = "72";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -2551,6 +2551,8 @@ function normalizeConditionGrade(s) {
   if (u === "F" || u === "FAIR") return "F";
   if (u === "P" || u === "POOR") return "P";
   if (u === "VP" || u === "V" || u === "VERYPOOR") return "VP";
+  // Official assessment sheets may use Dead; keep it as D so import does not drop the grade.
+  if (u === "D" || u === "DEAD") return "D";
   return "";
 }
 function parseCondition(val) {
@@ -4941,10 +4943,11 @@ function parseSheetRows(sheetXml, sst) {
   let rm;
   while ((rm = rowRe.exec(sheetXml))) {
     const cells = [];
-    const cellRe = /<c\b([^>]*)>([\s\S]*?)<\/c>|<c\b([^>]*)\/>/g;
+    // Prefer self-closing <c .../> so empty merged header cells do not swallow the next cell.
+    const cellRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
     let cm;
     while ((cm = cellRe.exec(rm[1]))) {
-      const attrs = cm[1] || cm[3] || "";
+      const attrs = cm[1] || "";
       const body = cm[2] || "";
       const ref = (attrs.match(/\br="([^"]+)"/) || [])[1] || "";
       const typ = (attrs.match(/\bt="([^"]+)"/) || [])[1] || "";
@@ -4971,12 +4974,11 @@ function parseSheetRows(sheetXml, sst) {
 }
 function mapImportedRows(table) {
   if (!table.length) return [];
-  let headerAt = -1;
   const aliases = {
-    treeNo: ["tree no.", "tree no", "tree number", "treeno", "tree_id", "tree id"],
-    species: ["species name", "species", "scientific name", "中文名", "品種", "樹種", "種名"],
+    treeNo: ["tree no.", "tree no", "tree number", "treeno", "tree_id", "tree id", "new no.", "new no"],
+    species: ["species name", "species", "scientific name", "chinese name", "中文名", "品種", "樹種", "種名"],
     h: ["h", "height", "height (m)", "height(m)", "h (m)", "h(m)", "ht", "ht (m)", "ht(m)", "overall height", "overall height (m)", "overall height(m)", "tree height", "tree height (m)"],
-    s: ["s", "spread", "crown spread", "crown spread (m)", "crown spread(m)"],
+    s: ["s", "spread", "spread (m)", "spread(m)", "s (m)", "s(m)", "crown spread", "crown spread (m)", "crown spread(m)"],
     dbh: ["dbh", "dbh (mm)", "dbh(mm)"],
     condition: ["condition", "條件", "狀況", "health / structure / form", "h / s / f"],
     remarks: ["remarks", "remark", "defect", "defects"],
@@ -4986,26 +4988,95 @@ function mapImportedRows(table) {
     orange: ["orange", "橙色", "橘色"],
     remarksOld: ["remarks (舊)", "remarks (old)", "old remarks", "舊備註", "舊 remarks"]
   };
-  for (let i = 0; i < Math.min(table.length, 15); i++) {
-    const labels = (table[i] || []).map(x => String(x || "").replace(/\s+/g, " ").trim().toLowerCase());
-    if (labels.some(x => x === "batch") && labels.some(x => x.includes("tree"))) { headerAt = i; break; }
-    if (labels.some(x => x === "tree no.") || labels.some(x => x === "species name")) { headerAt = i; break; }
+  function normHeader(x) {
+    return String(x == null ? "" : x).replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
   }
-  if (headerAt < 0) headerAt = table[0] && String(table[0][0] || "").includes("Tree Assessment") ? 1 : 0;
-  const headers = (table[headerAt] || []).map(x => String(x || "").replace(/\s+/g, " ").trim().toLowerCase());
   function headerKey(h) {
     return String(h || "").replace(/[\(（][^)）]*[\)）]/g, " ").replace(/[_\-./]/g, " ").replace(/\s+/g, " ").trim();
   }
+  function isLegendHeader(h) {
+    const s = normHeader(h);
+    if (!s) return true;
+    if (/^\(.*\)$/.test(s)) return true;
+    if (/normal\s*\/\s*fair/i.test(s)) return true;
+    if (/^p$/.test(s) || /^s$/.test(s)) return false;
+    return false;
+  }
+  function looksLikeSubHeaderRow(row) {
+    const labels = (row || []).map(normHeader);
+    const hints = [
+      "new no.", "new no", "ext. no.", "ext. no", "ext no.", "ext no",
+      "scientific name", "chinese name", "dbh (mm)", "dbh(mm)", "dbh",
+      "height (m)", "height(m)", "height", "spread (m)", "spread(m)", "spread",
+      "h (m)", "h(m)", "s (m)", "s(m)"
+    ];
+    let hits = 0;
+    let legends = 0;
+    labels.forEach(l => {
+      if (!l) return;
+      if (hints.includes(l) || hints.includes(headerKey(l))) hits += 1;
+      if (isLegendHeader(l)) legends += 1;
+    });
+    return hits >= 2 || (hits >= 1 && legends >= 1);
+  }
+  function mergeHeaderRows(parent, child) {
+    const len = Math.max((parent || []).length, (child || []).length);
+    const out = [];
+    for (let i = 0; i < len; i++) {
+      const p = normHeader(parent && parent[i]);
+      const c = normHeader(child && child[i]);
+      if (c && !isLegendHeader(c)) out.push(c);
+      else if (p) out.push(p);
+      else out.push(c || "");
+    }
+    return out;
+  }
+  function isHeaderLikeTreeNo(val) {
+    const s = normHeader(val);
+    return [
+      "new no.", "new no", "ext. no.", "ext. no", "ext no.", "ext no",
+      "tree no.", "tree no", "scientific name", "chinese name",
+      "dbh (mm)", "dbh", "height (m)", "height", "spread (m)", "spread"
+    ].includes(s);
+  }
+
+  let headerAt = -1;
+  for (let i = 0; i < Math.min(table.length, 15); i++) {
+    const labels = (table[i] || []).map(normHeader);
+    if (labels.some(x => x === "batch") && labels.some(x => x.includes("tree"))) { headerAt = i; break; }
+    if (labels.some(x => x === "tree no.") || labels.some(x => x === "species name") || labels.some(x => x === "new no.") || labels.some(x => x === "new no")) { headerAt = i; break; }
+  }
+  if (headerAt < 0) headerAt = table[0] && String(table[0][0] || "").includes("Tree Assessment") ? 1 : 0;
+
+  let headers = (table[headerAt] || []).map(normHeader);
+  let dataStart = headerAt + 1;
+  if (dataStart < table.length && looksLikeSubHeaderRow(table[dataStart])) {
+    headers = mergeHeaderRows(table[headerAt], table[dataStart]);
+    dataStart = headerAt + 2;
+  }
+
   function findHeader(names) {
     const exact = headers.findIndex(h => names.includes(h));
     if (exact >= 0) return exact;
     const keys = names.map(headerKey);
     return headers.findIndex(h => keys.includes(headerKey(h)));
   }
+  function cellValue(row, j) {
+    if (j < 0 || !row) return "";
+    return decodeEntities(String(row[j] == null ? "" : row[j])).trim();
+  }
+
   const idx = {};
   COLS.forEach(c => {
     idx[c.key] = findHeader(aliases[c.key]);
   });
+  // Prefer Chinese Name / Scientific Name over a bare group "Species" label when both exist.
+  const chineseNameIdx = findHeader(["chinese name", "中文名"]);
+  const scientificNameIdx = findHeader(["scientific name"]);
+  const speciesNameIdx = findHeader(["species name", "species", "品種", "樹種", "種名"]);
+  const healthIdx = findHeader(["health condition", "health", "健康"]);
+  const structureIdx = findHeader(["structural condition", "structure condition", "structural", "structure", "結構"]);
+  const formIdx = findHeader(["tree form", "form", "樹形", "形態"]);
   const doneIdx = findHeader(aliases.done);
   const removedIdx = findHeader(aliases.removed);
   const orangeIdx = findHeader(aliases.orange);
@@ -5015,28 +5086,49 @@ function mapImportedRows(table) {
     COLS.forEach((c, i) => { if (idx[c.key] < 0) idx[c.key] = i; });
   }
   const out = [];
-  for (let i = headerAt + 1; i < table.length; i++) {
+  for (let i = dataStart; i < table.length; i++) {
+    const row = table[i] || [];
     const rec = emptyRowWithId();
     COLS.forEach(c => {
+      if (c.key === "species" || c.key === "condition") return;
       const j = idx[c.key];
-      rec[c.key] = j >= 0 ? decodeEntities(String(table[i][j] == null ? "" : table[i][j])).trim() : "";
+      rec[c.key] = cellValue(row, j);
     });
-    if (rec.species) rec.species = resolveSpeciesValue(rec.species);
-    if (rec.condition) rec.condition = formatCondition(rec.condition);
+    if (isHeaderLikeTreeNo(rec.treeNo)) continue;
+
+    let speciesRaw = "";
+    if (chineseNameIdx >= 0) speciesRaw = cellValue(row, chineseNameIdx);
+    if (!speciesRaw && scientificNameIdx >= 0) speciesRaw = cellValue(row, scientificNameIdx);
+    if (!speciesRaw && speciesNameIdx >= 0) speciesRaw = cellValue(row, speciesNameIdx);
+    if (!speciesRaw && idx.species >= 0) speciesRaw = cellValue(row, idx.species);
+    if (speciesRaw) rec.species = resolveSpeciesValue(speciesRaw);
+
+    let conditionRaw = idx.condition >= 0 ? cellValue(row, idx.condition) : "";
+    if (!conditionRaw && (healthIdx >= 0 || structureIdx >= 0 || formIdx >= 0)) {
+      const parts = [
+        cellValue(row, healthIdx),
+        cellValue(row, structureIdx),
+        cellValue(row, formIdx)
+      ];
+      if (parts.some(Boolean)) conditionRaw = parts.join("/");
+    }
+    if (conditionRaw) rec.condition = formatCondition(conditionRaw);
+
     if (doneIdx >= 0) {
-      const raw = String(table[i][doneIdx] == null ? "" : table[i][doneIdx]).trim().toLowerCase();
+      const raw = cellValue(row, doneIdx).toLowerCase();
       rec.done = ["y", "yes", "true", "1", "完成", "✓", "✔"].includes(raw);
     }
     if (removedIdx >= 0) {
-      const raw = String(table[i][removedIdx] == null ? "" : table[i][removedIdx]).trim().toLowerCase();
+      const raw = cellValue(row, removedIdx).toLowerCase();
       rec.removed = ["y", "yes", "true", "1", "removed", "remove", "移除", "已移除", "✓", "✔"].includes(raw);
     }
     if (orangeIdx >= 0) {
-      const raw = String(table[i][orangeIdx] == null ? "" : table[i][orangeIdx]).trim().toLowerCase();
+      const raw = cellValue(row, orangeIdx).toLowerCase();
       rec.orange = ["y", "yes", "true", "1", "orange", "橙色", "橘色", "✓", "✔"].includes(raw);
     }
-    if (remarksOldIdx >= 0) {
-      rec.remarksOld = decodeEntities(String(table[i][remarksOldIdx] == null ? "" : table[i][remarksOldIdx])).trim();
+    // remarksOld aliases that strip "(舊)" must not treat a plain Remarks column as a separate old column.
+    if (remarksOldIdx >= 0 && remarksOldIdx !== idx.remarks) {
+      rec.remarksOld = cellValue(row, remarksOldIdx);
     } else if (rec.remarks) {
       rec.remarksOld = rec.remarks;
       rec.remarks = "";
