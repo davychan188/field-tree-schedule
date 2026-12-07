@@ -386,8 +386,25 @@
     padding: 0;
     width: min(520px, 94vw);
     box-shadow: 0 12px 40px rgba(0,0,0,.25);
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+    max-height: min(calc(var(--vv-h, 100svh) - 16px), 920px);
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
   dialog.modal::backdrop { background: rgba(0,0,0,.45); }
+  html.modal-scroll-lock,
+  body.modal-scroll-lock {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+  }
+  body.modal-scroll-lock .sheet-wrap {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+  }
   .modal-body { padding: 18px 18px 16px; }
   .modal-body h3 { margin: 0 0 8px; font-size: 17px; }
   .modal-body p { margin: 0 0 14px; color: var(--muted); }
@@ -712,10 +729,11 @@
   .defect-part-card .part-cancel { width: 100%; }
   dialog.modal.defect-modal {
     width: min(720px, 96vw);
-    position: relative;
-    max-height: min(92dvh, 920px);
-    overflow: auto;
-    -webkit-overflow-scrolling: touch;
+    max-height: min(calc(var(--vv-h, 100svh) - 16px), 920px);
+  }
+  dialog.modal.rec-modal,
+  dialog.modal.condition-modal {
+    max-height: min(calc(var(--vv-h, 100svh) - 16px), 920px);
   }
   .modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
   #file { display: none; }
@@ -902,6 +920,23 @@
   .species-suggest .zh { font-weight: 650; }
   .species-suggest .sci { display: block; font-style: italic; color: var(--muted); font-size: 13px; }
   .species-empty { padding: 10px 12px; color: var(--muted); font-size: 14px; }
+  .species-prev-row {
+    display: none;
+    margin: 0 0 8px;
+  }
+  .species-prev-row.show { display: block; }
+  #speciesPrevUse {
+    width: 100%;
+    min-height: 48px;
+    text-align: left;
+    font-weight: 650;
+    background: #fff;
+    color: var(--green-dark);
+    border: 1px solid var(--green);
+  }
+  #speciesPrevUse .prev-lab { font-weight: 600; color: var(--muted); margin-right: 6px; }
+  #speciesPrevUse .prev-zh { font-weight: 700; }
+  body.layout-phone #speciesPrevUse { min-height: 44px; font-size: 14px; }
   .prefixes { display: none; gap: 6px; max-width: 420px; margin: 0 auto 6px; }
   body.mode-treeno #numpadPrefixes { display: flex; }
   .prefixes button { flex: 1; min-height: 42px; font-size: 16px; font-weight: 700; background: #fff; color: var(--green-dark); }
@@ -1229,6 +1264,9 @@
       <button type="button" class="secondary" id="speciesNext">下一個</button>
       <button type="button" id="speciesDone">完成</button>
     </div>
+    <div class="species-prev-row" id="speciesPrevRow">
+      <button type="button" class="secondary" id="speciesPrevUse" title="沿用上一棵樹的品種"><span class="prev-lab">上一棵：</span><span class="prev-zh" id="speciesPrevZh"></span></button>
+    </div>
     <input id="speciesInput" type="text" inputmode="text" enterkeyhint="done" lang="zh-HK" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="寫或輸入中文／學名，例如：細葉榕 或 Ficus">
     <div class="species-suggest" id="speciesSuggest"></div>
   </div>
@@ -1475,7 +1513,7 @@
 <script>
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE = 10;
-const APP_VER = "72";
+const APP_VER = "73";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -1643,7 +1681,7 @@ const RECOMMENDATIONS = ["Crown cleaning","Crown reduction","Crown thinning","Cr
 const DEFECTS = ["Abnormal bark crack on branch", "Abnormal bark crack on crown", "Abnormal bark crack on trunk", "Abnormal bark crack on trunk base", "Abnormal leaf size", "Asymmetric crown", "Bee hive", "Bending", "Bird nest", "Borer Frass", "Borer holes", "Branch topped", "Broken branch", "Broken branches", "Broken crown", "Broken leader", "Broken trunk", "Broken trunk base", "Bulge", "Burls", "Canker", "Cavity", "Cavity on branch", "Cavity on crown", "Cavity on roots", "Cavity on trunk", "Cavity on trunk base", "Chlorotic leaves", "Climbers", "Collapsed", "Co-dominant branches", "Co-dominant branches with included bark", "Co-dominant trunks", "Co-dominant trunks with included bark", "Conflict with building", "Conflict with traffic", "Crack", "Crack on branch", "Crack on root", "Crooks", "Crossing branches", "Crossing trunks", "Crown", "Crown growth suppressed by adjacent trees", "Dead branch", "Dead branch_close up", "Dead branches", "Dead crown", "Dead frond", "Dead fronds", "Dead stub", "Dead surface root", "Dead tree", "Dead trunk", "Dead trunk base", "Dead twigs", "Dead wood on branch", "Dead wood on crown", "Dead wood on trunk", "Dead wood on trunk base", "Debris", "Decay on branch", "Decay on roots", "Decay on trunk", "Decaying branch", "Decaying trunk", "Decaying trunk base", "Dehydrated trunk", "Dieback", "Drainage channel embankment", "Drooping branches", "Epicormics", "Epiphytic plant", "Exposed dead wood", "Exposed dead wood on branch", "Exposed dead wood on crown", "Exposed dead wood on trunk", "Exposed dead wood on trunk base", "Exposed root", "Fissures on branches", "Fungal fruiting bodies on branch", "Fungal fruiting bodies on root", "Fungal fruiting bodies on trunk", "Fungal fruiting bodies on trunk base", "Fungal fruiting body on branch", "Fungal fruiting body on root", "Fungal fruiting body on trunk", "Fungal fruiting body on trunk base", "Fungi", "Gall", "Galls", "Girdling root", "Girdling roots", "Hanger", "Heavy lateral branch", "Imbalanced crown", "In conflict building", "In conflict fencing", "In conflict hoarding", "In conflict the building", "In conflict the building on crown", "In conflict the building on trunk", "In conflict the fencing", "In conflict the fencing on crown", "In conflict the fencing on trunk", "In conflict the hoarding", "In conflict the hoarding on crown", "In conflict the hoarding on trunk", "In conflict the wall", "In conflict the wall on crown", "In conflict the wall on trunk", "In conflict wall", "In conflict with the hoarding", "Included bark", "Included bark with response growth", "Leaning", "Leaning due to phototropism", "Leaning with self-correction", "Leaning with staking", "Leaning without root-plate movement", "Lion's tailing", "Low live crown ratio", "Main trunk broken", "Mechanical injury", "Minor dead branch", "Minor dieback", "Minor sap flow", "Missing leader", "Multiple trunks", "Narrowing trunk", "No hollow detected", "No visible root flare", "Old termite track", "On slope", "Overextended branch", "Overgrown", "Parasitic plant", "Penciling", "Poor health", "Poor taper", "Previous root-plate movement", "Pruning wound on branch", "Pruning wound on trunk", "Reduced crown", "Removed", "Restricted root debris", "Restricted root growth", "Restricted root hoarding", "Root", "Root plate movement", "Sap flow", "Seasonal defoliation", "Severely sparse foliage", "Shore", "Sign of borer", "Sign of pest", "Sign of pest infestation", "Sign of Phauda flammans infestation", "Slightly leaning", "Small crown size", "Soil erosion", "Sparse foliage", "Spiral grain", "Split", "Split on branch", "Split on root", "Stump", "Strangled by ficus seedling", "Sunscald", "Suppressed by adjacent trees", "Suspected BRRD", "Suspected hollow by sounding test", "Swelling", "Tag", "Tearing wound", "Termite mud tubes", "Termite track", "Termite track with live termite", "Topped", "Tree is located proximity to the building", "Tree is located proximity to the fencing", "Tree is located proximity to the hoarding", "Tree is located proximity to the hoarding/building", "Tree is located proximity to the wall", "Tree located at drainage channel embankment", "Tree located near hoarding", "Trunk", "Trunk base", "Trunk conflict with railing", "Uprooted", "V-shaped crotch with included bark", "Whole view", "Wilted apical bud", "Wilted crown", "Wilting", "Wilting fronds", "Within construction site", "Wound on branch", "Wound on crown", "Wound on lower trunk", "Wound on roots", "Wound on trunk", "Wound on trunk base", "Wound on trunk union", "Wound sealed by concrete"];
 
 const SPECIES = [{"sci":"Neodypsis decaryi","zh":["三角葵"]},{"sci":"Callistemon viminalis","zh":["串錢柳"]},{"sci":"Yulania × soulangeana","zh":["二喬木蘭"]},{"sci":"Litsea monopetala","zh":["假柿樹"]},{"sci":"Archontophoenix alexandrae","zh":["假檳榔"]},{"sci":"Ficus rumphii","zh":["假菩提樹","心葉榕"]},{"sci":"Sterculia lanceolata","zh":["假蘋婆"]},{"sci":"Platycladus orientalis","zh":["側柏"]},{"sci":"Schefflera actinophylla","zh":["傘樹"]},{"sci":"Alangium chinense","zh":["八角楓"]},{"sci":"Erythrina variegata","zh":["刺桐"]},{"sci":"Phoenix loureiroi","zh":["刺葵"]},{"sci":"Dalbergia assamica","zh":["南嶺黃檀"]},{"sci":"Choerospondias axillaris","zh":["南酸棗"]},{"sci":"Ficus elastica","zh":["印度橡樹"]},{"sci":"Acacia confusa","zh":["台灣相思"]},{"sci":"Michelia figo","zh":["含笑"]},{"sci":"Ravenea rivularis","zh":["國王椰子"]},{"sci":"Juniperus chinensis","zh":["圓柏"]},{"sci":"Aquilaria sinensis","zh":["土沉香"]},{"sci":"Bridelia tomentosa","zh":["土蜜樹"]},{"sci":"Salix babylonica","zh":["垂柳"]},{"sci":"Ficus benjamina","zh":["垂葉榕"]},{"sci":"Roystonea regia","zh":["大王椰子","王棕"]},{"sci":"Lagerstroemia speciosa","zh":["大花紫薇"]},{"sci":"Albizia lebbeck","zh":["大葉合歡"]},{"sci":"Eucalyptus robusta","zh":["大葉桉"]},{"sci":"Ficus virens var. sublanceolata","zh":["大葉榕"]},{"sci":"Acacia mangium","zh":["大葉相思"]},{"sci":"Nerium oleander","zh":["夾竹桃"]},{"sci":"Bauhinia variegata","zh":["宮粉羊蹄甲"]},{"sci":"Ficus hispida","zh":["對葉榕"]},{"sci":"Terminalia mantaly","zh":["小葉欖仁"]},{"sci":"Eucalyptus urophylla","zh":["尾葉桉"]},{"sci":"Ligustrum sinense","zh":["山指甲"]},{"sci":"Ligustrum lucidum","zh":["女貞","大葉女貞"]},{"sci":"Elaeocarpus sylvestris","zh":["山杜英"]},{"sci":"Syzygium levinei","zh":["山蒲桃"]},{"sci":"Spondias lakonensis","zh":["嶺南酸棗"]},{"sci":"Ailanthus fordii","zh":["常綠臭椿","福氏臭椿"]},{"sci":"Dypsis lutescens","zh":["散尾葵"]},{"sci":"Ficus tinctoria subsp. gibbosa","zh":["斜葉榕"]},{"sci":"Ravenala madagascariensis","zh":["旅人蕉"]},{"sci":"Phoenix roebelenii","zh":["日本葵","軟葉刺葵"]},{"sci":"Bombax ceiba","zh":["木棉"]},{"sci":"Vernicia montana","zh":["木油樹"]},{"sci":"Carica papaya","zh":["木瓜"]},{"sci":"Schima superba","zh":["木荷"]},{"sci":"Casuarina equisetifolia","zh":["木麻黃"]},{"sci":"Celtis sinensis","zh":["朴","朴樹"]},{"sci":"Mangifera indica","zh":["杧果"],"aliases":["芒果","mango"]},{"sci":"Eriobotrya japonica","zh":["枇杷"]},{"sci":"Citrus maxima","zh":["柚"]},{"sci":"Eucalyptus saligna","zh":["柳葉桉"]},{"sci":"Prunus persica","zh":["桃"]},{"sci":"Eucalyptus spp.","zh":["桉屬"]},{"sci":"Morus alba","zh":["桑"]},{"sci":"Reevesia thyrsoidea","zh":["梭羅樹"]},{"sci":"Hyophorbe verschaffeltii","zh":["棍棒椰子"]},{"sci":"Trachycarpus fortunei","zh":["棕櫚"]},{"sci":"Averrhoa carambola","zh":["楊桃"]},{"sci":"Liquidambar formosana","zh":["楓香"]},{"sci":"Brachychiton acerifolius","zh":["槭葉蘋婆"]},{"sci":"Michelia chapensis","zh":["樂昌含笑"]},{"sci":"Cinnamomum camphora","zh":["樟","樟樹"]},{"sci":"Crateva unilocularis","zh":["樹頭菜","魚木"]},{"sci":"Olea europaea","zh":["橄欖"]},{"sci":"Areca catechu","zh":["檳榔"]},{"sci":"Eucalyptus citriodora","zh":["檸檬桉"],"aliases":["Corymbia citriodora"]},{"sci":"Terminalia catappa","zh":["欖仁","欖仁樹"]},{"sci":"Elaeocarpus rugosus","zh":["毛果杜英"]},{"sci":"Eucalyptus torelliana","zh":["毛葉桉"],"aliases":["Corymbia torelliana"]},{"sci":"Elaeocarpus hainanensis","zh":["水石榕"]},{"sci":"Cleistocalyx nervosum","zh":["水翁"]},{"sci":"Pongamia pinnata","zh":["水黃皮"]},{"sci":"Elaeis guineensis","zh":["油棕"]},{"sci":"Bauhinia × blakeana","zh":["洋紫荊"],"aliases":["洋紫荆","香港市花"]},{"sci":"Ormosia pinnata","zh":["海南紅豆"]},{"sci":"Syzygium cumini","zh":["海南蒲桃"]},{"sci":"Cerbera manghas","zh":["海芒果"]},{"sci":"Machilus spp.","zh":["潤楠屬"]},{"sci":"Litsea glutinosa","zh":["潺槁樹"]},{"sci":"Pinus elliottii","zh":["濕地松"]},{"sci":"Spathodea campanulata","zh":["火焰木"]},{"sci":"Sapium sebiferum","zh":["烏桕"]},{"sci":"Wodyetia bifurcata","zh":["狐尾椰子"]},{"sci":"Ficus pandurata","zh":["琴葉榕"]},{"sci":"Ficus annulata","zh":["環紋榕"]},{"sci":"Psidium guajava","zh":["番石榴"]},{"sci":"Araucaria heterophylla","zh":["異葉南洋杉"]},{"sci":"Araucaria columnaris","zh":["柱葉南洋杉"],"aliases":["小葉南洋杉"]},{"sci":"Melaleuca cajuputi","zh":["白千層"],"aliases":["Melaleuca cajuputi subsp. Cumingiana"]},{"sci":"Mallotus paniculatus","zh":["白楸"]},{"sci":"Bauhinia variegata var. candida","zh":["白花羊蹄甲"]},{"sci":"Michelia × alba","zh":["白蘭"],"aliases":["Magnolia x alba","Magnolia × alba"]},{"sci":"Syagrus romanzoffiana","zh":["皇后葵"]},{"sci":"Machilus breviflora","zh":["短序潤楠"]},{"sci":"Caryota mitis","zh":["短穗魚尾葵"]},{"sci":"Aleurites moluccana","zh":["石栗"],"aliases":["Aleurites moluccanus"]},{"sci":"Cordia dichotoma","zh":["破布木"]},{"sci":"Garcinia spicata","zh":["福木"]},{"sci":"Bischofia trifoliata","zh":["秋楓"]},{"sci":"Nageia nagi","zh":["竹柏"]},{"sci":"Ficus subpisocarpa","zh":["筆管榕"]},{"sci":"Alstonia scholaris","zh":["糖膠樹"]},{"sci":"Callistemon rigidus","zh":["紅千層"]},{"sci":"Artocarpus nitidus subsp. lingnanensis","zh":["紅桂木"]},{"sci":"Prunus mume cv. Alphandii","zh":["紅梅"]},{"sci":"Lophostemon confertus","zh":["紅膠木"]},{"sci":"Bauhinia purpurea","zh":["紅花羊蹄甲"]},{"sci":"Grevillea banksii","zh":["紅花銀樺"]},{"sci":"Tabebuia rosea","zh":["紅花風鈴木"]},{"sci":"Pterocarpus indicus","zh":["紫檀"]},{"sci":"Lagerstroemia indica","zh":["紫薇"]},{"sci":"Eucalyptus tereticornis","zh":["細葉桉"]},{"sci":"Ficus microcarpa","zh":["細葉榕"]},{"sci":"Chorisia speciosa","zh":["絲木棉"]},{"sci":"Thespesia populnea","zh":["繖楊"]},{"sci":"Podocarpus macrophyllus","zh":["羅漢松"]},{"sci":"Bauhinia spp.","zh":["羊蹄甲屬"]},{"sci":"Acacia auriculiformis","zh":["耳果相思"]},{"sci":"Ficus racemosa","zh":["聚果榕"]},{"sci":"Cassia fistula","zh":["臘腸樹","豬腸豆"]},{"sci":"Erythrina indica cv. Picta","zh":["花葉刺桐"]},{"sci":"Ficus elastica cv. Variegata","zh":["花葉印度橡樹"]},{"sci":"Ficus benjamina cv. Variegata","zh":["花葉垂榕"]},{"sci":"Melia azedarach","zh":["苦楝"]},{"sci":"Tetradium glabrifolium","zh":["楝葉吳茱萸"],"aliases":["Evodia glabrifolia"]},{"sci":"Litchi chinensis","zh":["荔枝"],"aliases":["荔支"]},{"sci":"Magnolia grandiflora","zh":["荷花玉蘭"]},{"sci":"Artocarpus heterophyllus","zh":["菠蘿蜜"]},{"sci":"Ficus religiosa","zh":["菩提樹"]},{"sci":"Machilus chinensis","zh":["華潤楠"]},{"sci":"Washingtonia robusta","zh":["華盛頓葵"]},{"sci":"Garcinia subelliptica","zh":["菲島福木"]},{"sci":"Taxodium distichum","zh":["落羽杉"]},{"sci":"Syzygium jambos","zh":["蒲桃"]},{"sci":"Livistona chinensis","zh":["蒲葵"]},{"sci":"Jacaranda mimosifolia","zh":["藍花楹"]},{"sci":"Cycas revoluta","zh":["蘇鐵"]},{"sci":"Sterculia nobilis","zh":["蘋婆"]},{"sci":"Cleidiocarpon cavaleriei","zh":["蝴蝶果"]},{"sci":"Macaranga tanarius","zh":["血桐"]},{"sci":"Castanopsis fissa","zh":["裂斗錐栗"]},{"sci":"Koelreuteria bipinnata","zh":["複羽葉欒樹"]},{"sci":"Hyophorbe lagenicaulis","zh":["酒瓶椰子"]},{"sci":"Beaucarnea recurvata","zh":["酒瓶蘭"]},{"sci":"Xanthostemon chrysanthus","zh":["金蒲桃"]},{"sci":"Crateva trifoliata","zh":["鈍葉魚木"]},{"sci":"Leucaena leucocephala","zh":["銀合歡"]},{"sci":"Aporusa dioica","zh":["銀柴"]},{"sci":"Grevillea robusta","zh":["銀樺"]},{"sci":"Phoenix sylvestris","zh":["銀海棗"]},{"sci":"Peltophorum tonkinense","zh":["銀珠"]},{"sci":"Terminalia mantaly cv. 'Tricolour'","zh":["錦葉欖仁"]},{"sci":"Ilex rotunda","zh":["鐵冬青"]},{"sci":"Senna siamea","zh":["鐵刀木"]},{"sci":"Polyalthia longifolia","zh":["長葉暗羅"]},{"sci":"Ficus longifolia","zh":["長葉榕"]},{"sci":"Hamelia patens","zh":["長隔木"]},{"sci":"Terminalia arjuna","zh":["阿江欖仁"]},{"sci":"Cinnamomum burmannii","zh":["陰香"]},{"sci":"Peltophorum pterocarpum","zh":["雙翼豆"]},{"sci":"Plumeria rubra","zh":["雞蛋花"]},{"sci":"Elaeocarpus yunnanensis","zh":["雲南杜英"]},{"sci":"Chamaecyparis pisifera cv. Squarrosa","zh":["雲松"]},{"sci":"Ficus variegata","zh":["青果榕"]},{"sci":"Khaya senegalensis","zh":["非洲桃花心木","非洲楝"]},{"sci":"Phyllanthus emblica","zh":["餘甘子"]},{"sci":"Toona sinensis","zh":["香椿"]},{"sci":"Pinus massoniana","zh":["馬尾松"]},{"sci":"Pachira aquatica","zh":["馬拉巴栗"]},{"sci":"Ficus altissima","zh":["高山榕"]},{"sci":"Caryota maxima","zh":["魚尾葵"]},{"sci":"Delonix regia","zh":["鳳凰木"]},{"sci":"Schefflera heptaphylla","zh":["鴨腳木"]},{"sci":"Artocarpus altilis","zh":["麵包樹"]},{"sci":"Chukrasia tabularis","zh":["麻楝"]},{"sci":"Senna surattensis","zh":["黃槐"]},{"sci":"Hibiscus tiliaceus","zh":["黃槿"]},{"sci":"Clausena lansium","zh":["黃皮"]},{"sci":"Erythrina indica var. picta","zh":["黃脈刺桐"]},{"sci":"Thevetia peruviana","zh":["黃花夾竹桃"]},{"sci":"Michelia champaca","zh":["黃蘭"],"aliases":["Magnolia champaca"]},{"sci":"Tabebuia chrysantha","zh":["黃鐘木"]},{"sci":"Juniperus chinensis var. kaizuka","zh":["龍柏"],"aliases":["Juniperus chinensis 'Kaizuca'","Juniperus chinensis 'Kaizuka'"]},{"sci":"Dimocarpus longan","zh":["龍眼"],"aliases":["龍眼樹"]}];
-const state = { job: "", rows: [], page: 0, treePrefix: "", filter: "all", pendingImport: null, defectTarget: null, recTarget: null, speciesTarget: null, conditionTarget: null, conditionFocusLock: false, numTarget: null, activeRowId: null, workRowId: null, pendingUnlockId: null, pendingDeleteId: null, unlockCloseLock: false, measureStash: null, editStash: null, remarkMod: "", remarkMode: "A", lockCompleted: true, layoutMode: "auto" };
+const state = { job: "", rows: [], page: 0, treePrefix: "", filter: "all", pendingImport: null, defectTarget: null, recTarget: null, speciesTarget: null, conditionTarget: null, conditionFocusLock: false, numTarget: null, activeRowId: null, workRowId: null, pendingUnlockId: null, pendingDeleteId: null, unlockCloseLock: false, measureStash: null, editStash: null, remarkMod: "", remarkMode: "A", lockCompleted: true, layoutMode: "auto", lastChosenSpecies: "" };
 
 function emptyRow() {
   return { treeNo: "", species: "", h: "", s: "", dbh: "", condition: "", remarks: "", remarksOld: "", recommendation: "", done: false, removed: false, orange: false };
@@ -1841,6 +1879,73 @@ function initLayoutMode() {
 }
 function setWorkRow(row) {
   state.workRowId = row && row.id ? row.id : null;
+}
+let modalScrollLock = null;
+function isSheetModalOpen() {
+  return ["defectDlg", "recDlg", "conditionDlg"].some(id => {
+    const el = document.getElementById(id);
+    return !!(el && el.open);
+  });
+}
+function onModalScrollBlock(ev) {
+  if (!modalScrollLock) return;
+  const t = ev.target;
+  if (t && t.closest) {
+    if (t.closest("dialog.modal")) return;
+    if (t.closest("#speciesBar .species-panel")) return;
+    if (t.closest("#hwPad")) return;
+  }
+  ev.preventDefault();
+}
+function lockModalScroll() {
+  if (modalScrollLock) return;
+  const wrap = document.getElementById("wrap");
+  modalScrollLock = {
+    x: window.scrollX || window.pageXOffset || 0,
+    y: window.scrollY || window.pageYOffset || 0,
+    wrapTop: wrap ? wrap.scrollTop : 0,
+    wrapLeft: wrap ? wrap.scrollLeft : 0
+  };
+  document.documentElement.classList.add("modal-scroll-lock");
+  document.body.classList.add("modal-scroll-lock");
+  document.addEventListener("touchmove", onModalScrollBlock, { passive: false, capture: true });
+  document.addEventListener("wheel", onModalScrollBlock, { passive: false, capture: true });
+}
+function unlockModalScroll() {
+  if (!modalScrollLock) return;
+  if (isSheetModalOpen()) return;
+  const saved = modalScrollLock;
+  modalScrollLock = null;
+  document.documentElement.classList.remove("modal-scroll-lock");
+  document.body.classList.remove("modal-scroll-lock");
+  document.removeEventListener("touchmove", onModalScrollBlock, { capture: true });
+  document.removeEventListener("wheel", onModalScrollBlock, { capture: true });
+  window.scrollTo(saved.x, saved.y);
+  const wrap = document.getElementById("wrap");
+  if (wrap) {
+    wrap.scrollTop = saved.wrapTop;
+    wrap.scrollLeft = saved.wrapLeft;
+  }
+}
+function openSheetModal(dlg) {
+  if (!dlg) return;
+  lockModalScroll();
+  try { dlg.scrollTop = 0; } catch (e) {}
+  if (!dlg.open) dlg.showModal();
+  try { dlg.focus({ preventScroll: true }); } catch (e) {
+    try { dlg.focus(); } catch (e2) {}
+  }
+}
+function keepRowAfterModal(rowId) {
+  if (!rowId) return;
+  const row = state.rows.find(r => r.id === rowId);
+  if (!row) return;
+  state.workRowId = row.id;
+  state.activeRowId = row.id;
+  document.querySelectorAll("table.sheet tbody tr").forEach(r => {
+    r.classList.toggle("active", r.dataset.id === row.id);
+  });
+  syncMarkDoneButton();
 }
 function toastLocked() {
   toast("此行已完成並鎖定，請先按列號解鎖");
@@ -2363,7 +2468,7 @@ function render() {
           state.remarkMod = "";
           document.getElementById("defectFilter").value = "";
           renderDefectPicker();
-          document.getElementById("defectDlg").showModal();
+          openSheetModal(document.getElementById("defectDlg"));
         });
         td.appendChild(pick);
       }
@@ -2383,7 +2488,7 @@ function render() {
           beginEdit(row, "recommendation");
           state.recTarget = row.id;
           renderRecPicker();
-          document.getElementById("recDlg").showModal();
+          openSheetModal(document.getElementById("recDlg"));
         });
         td.appendChild(pick);
       }
@@ -2617,8 +2722,7 @@ function openConditionDlg(row, input) {
   state.conditionTarget = row.id;
   renderConditionPad();
   dlg.setAttribute("tabindex", "-1");
-  dlg.showModal();
-  try { dlg.focus(); } catch (e) {}
+  openSheetModal(dlg);
 }
 function applyConditionValue(obj) {
   const val = formatCondition(obj);
@@ -3455,19 +3559,74 @@ function numpadAdvance() {
 function currentSpeciesInput() {
   return document.querySelector('tr[data-id="' + state.speciesTarget + '"] input[data-key="species"]');
 }
+function findPreviousSpeciesValue(rowId) {
+  const idx = state.rows.findIndex(r => r.id === rowId);
+  if (idx < 0) return "";
+  if (idx > 0) {
+    const above = String(state.rows[idx - 1].species || "").trim();
+    if (above) return above;
+  }
+  for (let i = idx - 1; i >= 0; i--) {
+    const sp = String(state.rows[i].species || "").trim();
+    if (sp) return sp;
+  }
+  return String(state.lastChosenSpecies || "").trim();
+}
+function syncSpeciesPrevButton() {
+  const row = document.getElementById("speciesPrevRow");
+  const btn = document.getElementById("speciesPrevUse");
+  const zhEl = document.getElementById("speciesPrevZh");
+  if (!row || !btn || !zhEl) return;
+  const prev = findPreviousSpeciesValue(state.speciesTarget);
+  if (!prev) {
+    row.classList.remove("show");
+    btn.disabled = true;
+    zhEl.textContent = "";
+    btn.dataset.species = "";
+    return;
+  }
+  const label = speciesDisplay(prev) || prev;
+  zhEl.textContent = label;
+  btn.dataset.species = prev;
+  btn.disabled = false;
+  row.classList.add("show");
+}
+function applySpeciesValueToTarget(sciOrRaw, advance) {
+  const value = resolveSpeciesValue(sciOrRaw);
+  if (String(value || "").trim()) state.lastChosenSpecies = value;
+  const box = document.getElementById("speciesInput");
+  if (box) box.value = speciesDisplay(value) || String(sciOrRaw || "");
+  const input = currentSpeciesInput();
+  if (input) {
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  if (advance) {
+    hideSpeciesBar(false);
+    const tr = input && input.closest("tr");
+    const h = tr && tr.querySelector('input[data-key="h"]');
+    if (h) h.focus();
+  } else {
+    renderSpeciesSuggest();
+    syncSpeciesPrevButton();
+  }
+}
 function openSpeciesBar(rowId, cellInput) {
   const row = state.rows.find(r => r.id === rowId);
   if (rejectLocked(row)) return;
   hideKeypad();
   state.speciesTarget = rowId;
+  setActiveRow(row);
+  beginEdit(row, "species");
   const box = document.getElementById("speciesInput");
   const cur = cellInput && cellInput.value ? cellInput.value : "";
   const zh = zhForSci(cur);
   box.value = zh || cur;
   document.body.classList.add("species-open");
+  syncSpeciesPrevButton();
   renderSpeciesSuggest();
   setTimeout(() => {
-    box.focus();
+    box.focus({ preventScroll: true });
     try { box.setSelectionRange(box.value.length, box.value.length); } catch (e) {}
   }, 50);
 }
@@ -3487,6 +3646,7 @@ function commitSpeciesBar() {
   if (!input) return;
   const typed = document.getElementById("speciesInput").value;
   const value = resolveSpeciesValue(typed);
+  if (String(value || "").trim()) state.lastChosenSpecies = value;
   input.value = value;
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
@@ -3523,16 +3683,7 @@ function renderSpeciesSuggest() {
     b.appendChild(zh);
     b.appendChild(sci);
     b.addEventListener("click", () => {
-      document.getElementById("speciesInput").value = zhLine(sp);
-      const input = currentSpeciesInput();
-      if (input) {
-        input.value = sp.sci;
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      }
-      hideSpeciesBar(false);
-      const tr = input && input.closest("tr");
-      const h = tr && tr.querySelector('input[data-key="h"]');
-      if (h) h.focus();
+      applySpeciesValueToTarget(sp.sci, true);
     });
     box.appendChild(b);
   });
@@ -3546,7 +3697,7 @@ function speciesAdvance() {
 }
 function initSpeciesBar() {
   const box = document.getElementById("speciesInput");
-  box.addEventListener("input", renderSpeciesSuggest);
+  box.addEventListener("input", () => { renderSpeciesSuggest(); syncSpeciesPrevButton(); });
   box.addEventListener("keydown", ev => {
     if (ev.key === "Enter") { ev.preventDefault(); speciesAdvance(); }
     if (ev.key === "Escape") { ev.preventDefault(); hideSpeciesBar(true); }
@@ -3568,8 +3719,18 @@ function initSpeciesBar() {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     }
     renderSpeciesSuggest();
-    box.focus();
+    syncSpeciesPrevButton();
+    box.focus({ preventScroll: true });
   });
+  const prevBtn = document.getElementById("speciesPrevUse");
+  if (prevBtn) {
+    prevBtn.addEventListener("click", ev => {
+      ev.preventDefault();
+      const raw = prevBtn.dataset.species || "";
+      if (!String(raw).trim()) return;
+      applySpeciesValueToTarget(raw, true);
+    });
+  }
 }
 
 function initNumpad() {
@@ -5860,9 +6021,12 @@ document.getElementById("conditionDlg").addEventListener("cancel", () => {
 });
 document.getElementById("conditionDlg").addEventListener("close", () => {
   armConditionFocusLock(1200);
+  const keepId = state.conditionTarget;
   const field = currentConditionField();
   commitEditStash();
+  keepRowAfterModal(keepId);
   state.conditionTarget = null;
+  unlockModalScroll();
   if (field) field.blur();
   const ae = document.activeElement;
   if (ae && typeof ae.blur === "function" && ae !== document.body) ae.blur();
@@ -5870,7 +6034,14 @@ document.getElementById("conditionDlg").addEventListener("close", () => {
 document.getElementById("conditionClear").addEventListener("click", () => { clearConditionPad(); });
 document.getElementById("defectFilter").addEventListener("input", renderDefectPicker);
 document.getElementById("defectDone").addEventListener("click", () => { document.getElementById("defectDlg").close(); endUndoCoalesce(); });
-document.getElementById("defectDlg").addEventListener("close", () => { state.remarkMod = ""; commitEditStash(); });
+document.getElementById("defectDlg").addEventListener("close", () => {
+  const keepId = state.defectTarget;
+  state.remarkMod = "";
+  commitEditStash();
+  keepRowAfterModal(keepId);
+  state.defectTarget = null;
+  unlockModalScroll();
+});
 document.querySelectorAll("#defectMods [data-mod]").forEach(b => {
   b.addEventListener("click", ev => {
     ev.preventDefault();
@@ -5911,7 +6082,13 @@ document.getElementById("defectClear").addEventListener("click", () => {
   renderDefectPicker();
 });
 document.getElementById("recDone").addEventListener("click", () => { document.getElementById("recDlg").close(); endUndoCoalesce(); });
-document.getElementById("recDlg").addEventListener("close", () => { commitEditStash(); });
+document.getElementById("recDlg").addEventListener("close", () => {
+  const keepId = state.recTarget;
+  commitEditStash();
+  keepRowAfterModal(keepId);
+  state.recTarget = null;
+  unlockModalScroll();
+});
 document.getElementById("recClear").addEventListener("click", () => {
   const input = currentRecField();
   if (input) { input.value = ""; input.dispatchEvent(new Event("input")); }
