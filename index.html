@@ -1513,7 +1513,7 @@
 <script>
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE = 10;
-const APP_VER = "73";
+const APP_VER = "74";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -1684,13 +1684,18 @@ const SPECIES = [{"sci":"Neodypsis decaryi","zh":["三角葵"]},{"sci":"Calliste
 const state = { job: "", rows: [], page: 0, treePrefix: "", filter: "all", pendingImport: null, defectTarget: null, recTarget: null, speciesTarget: null, conditionTarget: null, conditionFocusLock: false, numTarget: null, activeRowId: null, workRowId: null, pendingUnlockId: null, pendingDeleteId: null, unlockCloseLock: false, measureStash: null, editStash: null, remarkMod: "", remarkMode: "A", lockCompleted: true, layoutMode: "auto", lastChosenSpecies: "" };
 
 function emptyRow() {
-  return { treeNo: "", species: "", h: "", s: "", dbh: "", condition: "", remarks: "", remarksOld: "", recommendation: "", done: false, removed: false, orange: false };
+  return { treeNo: "", species: "", h: "", s: "", dbh: "", condition: "", remarks: "", remarksOld: "", recommendation: "", recommendationOld: "", done: false, removed: false, orange: false };
 }
 function isFilled(row) {
-  return COLS.some(c => String(row[c.key] || "").trim() !== "") || String(row.remarksOld || "").trim() !== "";
+  return COLS.some(c => String(row[c.key] || "").trim() !== "")
+    || String(row.remarksOld || "").trim() !== ""
+    || String(row.recommendationOld || "").trim() !== "";
 }
 function hasOldRemarks(row) {
   return !!(row && String(row.remarksOld || "").trim());
+}
+function hasOldRecommendation(row) {
+  return !!(row && String(row.recommendationOld || "").trim());
 }
 function mergeRemarks(oldText, newText) {
   const neu = parseDefects(newText);
@@ -1698,10 +1703,22 @@ function mergeRemarks(oldText, newText) {
   const keptOld = parseDefects(oldText).filter(d => !neuBases.has(remarkBaseName(d)));
   return keptOld.concat(neu).join(", ");
 }
-function remarksExportValue(row) {
-  if (!row) return "";
-  if (hasOldRemarks(row)) return mergeRemarks(row.remarksOld, row.remarks);
-  return String(row.remarks || "").trim();
+function conditionGradeExportName(abbr) {
+  const g = normalizeConditionGrade(abbr);
+  if (g === "N") return "Normal";
+  if (g === "F") return "Fair";
+  if (g === "P") return "Poor";
+  if (g === "VP") return "Very poor";
+  if (g === "D") return "Dead";
+  return "";
+}
+function conditionPartsForExport(row) {
+  const obj = parseCondition(row && row.condition);
+  return {
+    health: conditionGradeExportName(obj.health),
+    structure: conditionGradeExportName(obj.structure),
+    form: conditionGradeExportName(obj.form)
+  };
 }
 function filledCount() {
   return state.rows.filter(isFilled).length;
@@ -1749,7 +1766,7 @@ function filteredIndexes() {
   state.rows.forEach((row, i) => {
     if (!rowMatchesFilter(row)) return;
     if (!q) { idx.push(i); return; }
-    const hay = (COLS.map(c => row[c.key] || "").join(" ") + " " + (row.remarksOld || "")).toLowerCase();
+    const hay = (COLS.map(c => row[c.key] || "").join(" ") + " " + (row.remarksOld || "") + " " + (row.recommendationOld || "")).toLowerCase();
     const zh = zhForSci(row.species);
     if (hay.includes(q) || (zh && zh.toLowerCase().includes(q))) idx.push(i);
   });
@@ -2012,6 +2029,9 @@ function load() {
       } else {
         row.remarksOld = String(row.remarksOld || "");
       }
+      // Keep recommendationOld only when already present. Do not invent a split for
+      // already-saved rows that only have a single recommendation field.
+      row.recommendationOld = String(row.recommendationOld || "");
       const dv = r && r.done;
       row.done = dv === true || dv === 1 || dv === "1" || String(dv).trim().toLowerCase() === "y" || String(dv).trim().toLowerCase() === "true" || String(dv).trim() === "完成";
       const rv = r && r.removed;
@@ -4857,8 +4877,14 @@ function isNumeric(s) {
 }
 
 function buildSheetXml(rows) {
-  const extraHeaders = ["完成", "Removed", "Orange", "Remarks (舊)"];
-  const headers = COLS.map(c => c.label).concat(extraHeaders);
+  const headers = [
+    "Tree No.", "Species Name", "DBH (mm)", "H (m)", "S (m)",
+    "Health", "Structure", "Form",
+    "Remarks (舊)", "Remarks (新)",
+    "Recommendation (舊)", "Recommendation (新)",
+    "完成", "Removed", "Orange"
+  ];
+  const numericCols = { 2: 1, 3: 1, 4: 1 };
   let out = [];
   out.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
   out.push('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">');
@@ -4871,12 +4897,11 @@ function buildSheetXml(rows) {
   out.push('<cols>');
   out.push('<col min="1" max="1" width="14" customWidth="1"/>');
   out.push('<col min="2" max="2" width="18.625" customWidth="1"/>');
-  out.push('<col min="3" max="5" width="8" customWidth="1"/>');
-  out.push('<col min="6" max="6" width="12" customWidth="1"/>');
-  out.push('<col min="7" max="7" width="19.375" customWidth="1"/>');
-  out.push('<col min="8" max="8" width="28" customWidth="1"/>');
-  out.push('<col min="9" max="11" width="10" customWidth="1"/>');
-  out.push('<col min="12" max="12" width="19.375" customWidth="1"/>');
+  out.push('<col min="3" max="5" width="9" customWidth="1"/>');
+  out.push('<col min="6" max="8" width="12" customWidth="1"/>');
+  out.push('<col min="9" max="10" width="22" customWidth="1"/>');
+  out.push('<col min="11" max="12" width="22" customWidth="1"/>');
+  out.push('<col min="13" max="15" width="10" customWidth="1"/>');
   out.push('</cols><sheetData>');
   out.push('<row r="1"><c r="A1" t="inlineStr" s="1"><is><t>Tree Assessment Schedule</t></is></c></row>');
   let h = '<row r="2">';
@@ -4887,36 +4912,34 @@ function buildSheetXml(rows) {
   out.push(h);
   rows.forEach((row, idx) => {
     const r = idx + 3;
+    const cond = conditionPartsForExport(row);
+    const values = [
+      String(row.treeNo == null ? "" : row.treeNo).trim(),
+      speciesDisplay(row.species),
+      String(row.dbh == null ? "" : row.dbh).trim(),
+      String(row.h == null ? "" : row.h).trim(),
+      String(row.s == null ? "" : row.s).trim(),
+      cond.health,
+      cond.structure,
+      cond.form,
+      String(row.remarksOld == null ? "" : row.remarksOld).trim(),
+      String(row.remarks == null ? "" : row.remarks).trim(),
+      String(row.recommendationOld == null ? "" : row.recommendationOld).trim(),
+      String(row.recommendation == null ? "" : row.recommendation).trim(),
+      row.done ? "Y" : "",
+      row.removed ? "Y" : "",
+      row.orange ? "Y" : ""
+    ];
     let line = '<row r="' + r + '">';
-    COLS.forEach((c, i) => {
-      let val = String(row[c.key] == null ? "" : row[c.key]).trim();
-      if (c.key === "species") val = speciesDisplay(val);
-      if (c.key === "condition") val = formatCondition(val);
-      if (c.key === "remarks") val = remarksExportValue(row);
+    values.forEach((val, i) => {
       if (val === "") return;
       const ref = colLetter(i) + r;
-      if ((c.key === "h" || c.key === "s" || c.key === "dbh") && isNumeric(val)) {
+      if (numericCols[i] && isNumeric(val)) {
         line += '<c r="' + ref + '" s="3"><v>' + val + '</v></c>';
       } else {
         line += '<c r="' + ref + '" t="inlineStr" s="3"><is><t>' + xmlEscape(val) + '</t></is></c>';
       }
     });
-    const doneCol = colLetter(COLS.length);
-    const removedCol = colLetter(COLS.length + 1);
-    const orangeCol = colLetter(COLS.length + 2);
-    const oldRemCol = colLetter(COLS.length + 3);
-    if (row.done) {
-      line += '<c r="' + doneCol + r + '" t="inlineStr" s="3"><is><t>Y</t></is></c>';
-    }
-    if (row.removed) {
-      line += '<c r="' + removedCol + r + '" t="inlineStr" s="3"><is><t>Y</t></is></c>';
-    }
-    if (row.orange) {
-      line += '<c r="' + orangeCol + r + '" t="inlineStr" s="3"><is><t>Y</t></is></c>';
-    }
-    if (hasOldRemarks(row)) {
-      line += '<c r="' + oldRemCol + r + '" t="inlineStr" s="3"><is><t>' + xmlEscape(String(row.remarksOld).trim()) + '</t></is></c>';
-    }
     line += '</row>';
     out.push(line);
   });
@@ -5142,12 +5165,13 @@ function mapImportedRows(table) {
     s: ["s", "spread", "spread (m)", "spread(m)", "s (m)", "s(m)", "crown spread", "crown spread (m)", "crown spread(m)"],
     dbh: ["dbh", "dbh (mm)", "dbh(mm)"],
     condition: ["condition", "條件", "狀況", "health / structure / form", "h / s / f"],
-    remarks: ["remarks", "remark", "defect", "defects"],
-    recommendation: ["recommendation", "recommendations", "rec", "proposed mitigation measures", "proposed mitigation", "mitigation measures", "mitigation"],
+    remarks: ["remarks (新)", "remarks (new)", "new remarks", "新備註", "新 remarks", "remarks", "remark", "defect", "defects"],
+    recommendation: ["recommendation (新)", "recommendation (new)", "new recommendation", "新建議", "新 recommendation", "recommendation", "recommendations", "rec", "proposed mitigation measures", "proposed mitigation", "mitigation measures", "mitigation"],
     done: ["完成", "done", "completed", "complete"],
     removed: ["removed", "remove", "移除", "已移除"],
     orange: ["orange", "橙色", "橘色"],
-    remarksOld: ["remarks (舊)", "remarks (old)", "old remarks", "舊備註", "舊 remarks"]
+    remarksOld: ["remarks (舊)", "remarks (old)", "old remarks", "舊備註", "舊 remarks"],
+    recommendationOld: ["recommendation (舊)", "recommendation (old)", "old recommendation", "舊建議", "舊 recommendation"]
   };
   function normHeader(x) {
     return String(x == null ? "" : x).replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
@@ -5242,6 +5266,18 @@ function mapImportedRows(table) {
   const removedIdx = findHeader(aliases.removed);
   const orangeIdx = findHeader(aliases.orange);
   const remarksOldIdx = findHeader(aliases.remarksOld);
+  const remarksNewIdx = findHeader(["remarks (新)", "remarks (new)", "new remarks", "新備註", "新 remarks"]);
+  const remarksPlainIdx = findHeader(["remarks", "remark", "defect", "defects"]);
+  const recommendationOldIdx = findHeader(aliases.recommendationOld);
+  const recommendationNewIdx = findHeader(["recommendation (新)", "recommendation (new)", "new recommendation", "新建議", "新 recommendation"]);
+  const recommendationPlainIdx = findHeader(["recommendation", "recommendations", "rec", "proposed mitigation measures", "proposed mitigation", "mitigation measures", "mitigation"]);
+  // Prefer explicit (新) columns; never treat (舊) as the new field via fuzzy header keys.
+  if (remarksNewIdx >= 0) idx.remarks = remarksNewIdx;
+  else if (remarksPlainIdx >= 0 && remarksPlainIdx !== remarksOldIdx) idx.remarks = remarksPlainIdx;
+  else idx.remarks = -1;
+  if (recommendationNewIdx >= 0) idx.recommendation = recommendationNewIdx;
+  else if (recommendationPlainIdx >= 0 && recommendationPlainIdx !== recommendationOldIdx) idx.recommendation = recommendationPlainIdx;
+  else idx.recommendation = -1;
   if (idx.treeNo < 0) {
     // fallback to positional order
     COLS.forEach((c, i) => { if (idx[c.key] < 0) idx[c.key] = i; });
@@ -5287,12 +5323,19 @@ function mapImportedRows(table) {
       const raw = cellValue(row, orangeIdx).toLowerCase();
       rec.orange = ["y", "yes", "true", "1", "orange", "橙色", "橘色", "✓", "✔"].includes(raw);
     }
-    // remarksOld aliases that strip "(舊)" must not treat a plain Remarks column as a separate old column.
+    // Separate old/new columns when present. A lone legacy Remarks/Recommendation
+    // column (no 新/舊 split) is treated as old imported data.
     if (remarksOldIdx >= 0 && remarksOldIdx !== idx.remarks) {
       rec.remarksOld = cellValue(row, remarksOldIdx);
-    } else if (rec.remarks) {
+    } else if (remarksNewIdx < 0 && rec.remarks) {
       rec.remarksOld = rec.remarks;
       rec.remarks = "";
+    }
+    if (recommendationOldIdx >= 0 && recommendationOldIdx !== idx.recommendation) {
+      rec.recommendationOld = cellValue(row, recommendationOldIdx);
+    } else if (recommendationNewIdx < 0 && rec.recommendation) {
+      rec.recommendationOld = rec.recommendation;
+      rec.recommendation = "";
     }
     if (isFilled(rec)) out.push(rec);
   }
