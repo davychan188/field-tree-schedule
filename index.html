@@ -1271,6 +1271,132 @@
     min-height: 150px;
   }
 
+
+  .save-remind {
+    display: none;
+    position: relative;
+    z-index: 20;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #fff6e5;
+    border-bottom: 1px solid #e0c48a;
+    color: #5a3d00;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .save-remind:not([hidden]) { display: flex; }
+  .save-remind-msg { flex: 1; min-width: 180px; line-height: 1.35; }
+  .save-remind button { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+  html.theme-dark {
+    --green: #2f9e63;
+    --green-dark: #9ad4b2;
+    --green-soft: #1d3a2b;
+    --line: #3a4a40;
+    --ink: #e8eee9;
+    --muted: #a7b5ac;
+    --bg: #121816;
+    --card: #1c2420;
+    --danger: #f08a8a;
+    color-scheme: dark;
+  }
+  html.theme-dark body { background: var(--bg); color: var(--ink); }
+  html.theme-dark header.app { background: #163528; }
+  html.theme-dark header.app input[type="text"] { background: #24302a; color: var(--ink); }
+  html.theme-dark .toolbar { background: #1a221e; border-bottom-color: var(--line); }
+  html.theme-dark .bulk-prefix { background: #1a221e; border-bottom-color: var(--line); }
+  html.theme-dark .bulk-prefix button,
+  html.theme-dark .view-filter button,
+  html.theme-dark .lock-toggle,
+  html.theme-dark button.secondary,
+  html.theme-dark button.danger,
+  html.theme-dark button.danger-lite { background: #24302a; color: var(--green-dark); border-color: #4a5c52; }
+  html.theme-dark .view-filter button.on,
+  html.theme-dark .bulk-prefix button.on,
+  html.theme-dark .bulk-prefix #btnMarkDone.on { background: var(--green); color: #fff; border-color: var(--green); }
+  html.theme-dark .bulk-prefix #btnDeleteTree,
+  html.theme-dark #remarksOldBar button.danger,
+  html.theme-dark button.danger { color: var(--danger); border-color: #7a4545; }
+  html.theme-dark .sheet-wrap { background: var(--card); border-color: #4a5c52; box-shadow: none; }
+  html.theme-dark table.sheet th { background: #1f4d35; color: #fff; }
+  html.theme-dark table.sheet th, html.theme-dark table.sheet td { border-color: #3f4f46; }
+  html.theme-dark table.sheet td.num { background: #24302a; color: #b7c6bc; }
+  html.theme-dark table.sheet td.num.done { background: #2f9e63; color: #fff; }
+  html.theme-dark table.sheet td.act { background: #1f2924; }
+  html.theme-dark table.sheet td input,
+  html.theme-dark table.sheet td textarea { color: var(--ink); }
+  html.theme-dark table.sheet td.def-cell textarea[data-key="remarks"] { color: #f0f4f1; }
+  html.theme-dark table.sheet tbody tr:nth-child(even) { background: #1a221e; }
+  html.theme-dark table.sheet tbody tr.active { background: #243a2e; }
+  html.theme-dark table.sheet tbody tr.done { background: #1e3a2c; }
+  html.theme-dark table.sheet tbody tr.done:nth-child(even) { background: #1a3428; }
+  html.theme-dark table.sheet tbody tr.done.active { background: #244836; }
+  html.theme-dark table.sheet tbody tr.removed,
+  html.theme-dark table.sheet tbody tr.removed:nth-child(even),
+  html.theme-dark table.sheet tbody tr.done.removed,
+  html.theme-dark table.sheet tbody tr.done.removed:nth-child(even) { background: #2a2a2a; }
+  html.theme-dark table.sheet tbody tr.removed.active,
+  html.theme-dark table.sheet tbody tr.done.removed.active { background: #333; }
+  html.theme-dark table.sheet tbody tr.search-hit { background: #3a3420; }
+  html.theme-dark table.sheet tbody tr.search-hit:nth-child(even) { background: #433b22; }
+  html.theme-dark table.sheet tbody tr.search-hit.done { background: #3f3a24; }
+  html.theme-dark table.sheet tbody tr.search-hit.done:nth-child(even) { background: #463f26; }
+  html.theme-dark table.sheet tbody tr.search-hit.removed,
+  html.theme-dark table.sheet tbody tr.search-hit.removed:nth-child(even),
+  html.theme-dark table.sheet tbody tr.search-hit.done.removed,
+  html.theme-dark table.sheet tbody tr.search-hit.done.removed:nth-child(even) { background: #3a3628; }
+  html.theme-dark table.sheet tbody tr.removed td,
+  html.theme-dark table.sheet tbody tr.removed td input,
+  html.theme-dark table.sheet tbody tr.removed td textarea { color: #b0b0b0; }
+  html.theme-dark table.sheet tbody tr.removed td.num { background: #333; color: #b0b0b0; }
+  html.theme-dark table.sheet tbody tr.removed td.num.done { background: #666; color: #fff; }
+  html.theme-dark table.sheet td input:focus,
+  html.theme-dark table.sheet td.def-cell textarea:focus { background: #2a3420; }
+  html.theme-dark table.sheet button.pick { background: #24302a; color: var(--green-dark); border-color: #4a5c52; }
+  html.theme-dark table.sheet button.icon { background: #2a2222; color: var(--danger); border-color: #7a4545; }
+  html.theme-dark table.sheet td.h-orange { background: #c77712; }
+  html.theme-dark table.sheet td.h-orange input { color: #1a1000; }
+  html.theme-dark .remarks-old,
+  html.theme-dark table.sheet tbody tr.removed td .remarks-old { color: #ff8a80; }
+  html.theme-dark .defect-old { background: #3a2222; border-color: #7a4545; }
+  html.theme-dark .defect-old .lab,
+  html.theme-dark .defect-old-text { color: #ff8a80; }
+  html.theme-dark dialog.modal { background: var(--card); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.55); }
+  html.theme-dark dialog.modal::backdrop { background: rgba(0,0,0,.65); }
+  html.theme-dark .defect-list { border-color: var(--line); }
+  html.theme-dark .defect-list button { background: #24302a; color: var(--ink); border-bottom-color: #3a4a40; }
+  html.theme-dark .defect-list button.on { background: var(--green-soft); }
+  html.theme-dark .chip { background: var(--green-soft); color: var(--green-dark); }
+  html.theme-dark button.chip:hover, html.theme-dark button.chip:focus { background: #274536; }
+  html.theme-dark .rec-grid button,
+  html.theme-dark .defect-part-btns button,
+  html.theme-dark .condition-group,
+  html.theme-dark .prefixes button,
+  html.theme-dark .h-options button { background: #24302a; color: var(--ink); border-color: #4a5c52; }
+  html.theme-dark .defect-part-btns button.on { background: var(--green-soft); border-color: var(--green); color: var(--green-dark); }
+  html.theme-dark .defect-part-card { background: var(--card); }
+  html.theme-dark .condition-group .aspect { background: #1e3a2c; color: var(--green-dark); }
+  html.theme-dark .condition-group .opts button { background: #24302a; color: var(--ink); border-color: #4a5c52; }
+  html.theme-dark #numpad { background: #1a221e; border-top-color: #4a5c52; }
+  html.theme-dark .numpad-grid button { background: #24302a; color: var(--ink); border-color: #4a5c52; }
+  html.theme-dark #speciesBar { background: transparent; }
+  html.theme-dark #speciesBar .species-panel { background: #1a221e; border-color: #4a5c52; }
+  html.theme-dark #speciesInput { background: #24302a; color: var(--ink); border-color: #4a5c52; }
+  html.theme-dark .species-suggest { background: #1a221e; border-color: #4a5c52; }
+  html.theme-dark .species-suggest button { background: #24302a; color: var(--ink); border-bottom-color: #3a4a40; }
+  html.theme-dark #speciesPrevUse,
+  html.theme-dark .species-recent-list button { background: #24302a; color: var(--green-dark); border-color: #4a5c52; }
+  html.theme-dark .search input { background: #24302a; color: var(--ink); border-color: #4a5c52; }
+  html.theme-dark .toast { background: #0e241a; }
+  html.theme-dark .save-remind { background: #3a3018; border-bottom-color: #8a7040; color: #ffe7b0; }
+  html.theme-dark .save-remind button.secondary { background: #24302a; color: var(--green-dark); border-color: #4a5c52; }
+  html.theme-dark #hwPad { background: #1a221e; border-color: #4a5c52; }
+  html.theme-dark #hwPad .hw-result,
+  html.theme-dark #hwPad .hw-bar .lab,
+  html.theme-dark #hwPad .hw-ime-lab { color: var(--green-dark); }
+  html.theme-dark #hwCanvas { background: #24302a; border-color: #4a5c52; }
+
 </style>
 </head>
 <body>
@@ -1279,7 +1405,7 @@
     <h1>Tree Assessment Schedule</h1>
     <span id="appVerMark" class="app-ver-mark" role="status" aria-live="off"></span>
   </div>
-  <p class="sub">離線記錄 · 每頁 10 項 · Tree No.／尺寸用九宮格 · 品種可打字、手寫或搜尋 TMO 清單</p>
+  <p class="sub">離線記錄 · 可調每頁數量 · Tree No.／尺寸用九宮格 · 品種可打字、手寫或搜尋 TMO 清單</p>
   <div class="meta">
     <label class="job">工程／檔名 <input id="job" type="text" placeholder="可選，用於匯出檔名" autocomplete="off"><button type="button" class="secondary hw-open-btn" id="jobHw" title="用手寫輸入工程／檔名">手寫</button></label>
     <div class="count" id="count">已記錄 0 棵</div>
@@ -1328,6 +1454,20 @@
     <button type="button" data-layout="tablet" title="用而家嘅平板版面">平板</button>
     <button type="button" data-layout="phone" title="用較細、睇得晒九宮格嘅手機版面">手機</button>
   </div>
+  <div class="view-filter" id="pageSizeBar" role="group" aria-label="每頁數量">
+    <span class="lab">每頁</span>
+    <button type="button" data-pagesize="10" title="每頁 10 棵">10</button>
+    <button type="button" data-pagesize="20" title="每頁 20 棵">20</button>
+    <button type="button" data-pagesize="30" title="每頁 30 棵">30</button>
+  </div>
+  <label class="lock-toggle" for="darkModeChk" title="切換深色模式">
+    <input type="checkbox" id="darkModeChk">
+    <span>深色模式</span>
+  </label>
+  <label class="lock-toggle" for="saveRemindChk" title="每 45 分鐘提示匯出 Excel 備份（資料已自動儲存喺本機）">
+    <input type="checkbox" id="saveRemindChk" checked>
+    <span>45 分鐘備份提示</span>
+  </label>
   <div class="view-filter" id="viewFilter" role="group" aria-label="顯示範圍">
     <span class="lab">顯示</span>
     <button type="button" data-filter="all">全部</button>
@@ -1349,6 +1489,11 @@
   </div>
   <div class="search"><input id="q" type="search" placeholder="搜尋 Tree No.／品種／Condition／備註／建議" autocomplete="off"></div>
   <input id="file" type="file" accept=".xlsx,.xlsm,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
+</div>
+<div class="save-remind" id="saveRemindBar" hidden role="status" aria-live="polite">
+  <span class="save-remind-msg">已過 45 分鐘，建議匯出 Excel 備份（資料已自動儲存喺本機，呢個係額外備份提示）</span>
+  <button type="button" id="saveRemindExport">匯出 Excel</button>
+  <button type="button" class="secondary" id="saveRemindDismiss">稍後</button>
 </div>
 <div class="bulk-prefix" id="bulkPrefix">
   <span class="lab">按順序填本頁 Tree No.</span>
@@ -1547,8 +1692,9 @@
 <datalist id="recList"></datalist>
 <script>
 const STORAGE_KEY = "field-tree-schedule-v1";
-const PAGE_SIZE = 10;
-const APP_VER = "75";
+const PAGE_SIZE_OPTIONS = [10, 20, 30];
+const SAVE_REMIND_MS = 45 * 60 * 1000;
+const APP_VER = "76";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -1716,7 +1862,7 @@ const RECOMMENDATIONS = ["Crown cleaning","Crown reduction","Crown thinning","Cr
 const DEFECTS = ["Abnormal bark crack on branch", "Abnormal bark crack on crown", "Abnormal bark crack on trunk", "Abnormal bark crack on trunk base", "Abnormal leaf size", "Asymmetric crown", "Bee hive", "Bending", "Bird nest", "Borer Frass", "Borer holes", "Branch topped", "Broken branch", "Broken branches", "Broken crown", "Broken leader", "Broken trunk", "Broken trunk base", "Bulge", "Burls", "Canker", "Cavity", "Cavity on branch", "Cavity on crown", "Cavity on roots", "Cavity on trunk", "Cavity on trunk base", "Chlorotic leaves", "Climbers", "Collapsed", "Co-dominant branches", "Co-dominant branches with included bark", "Co-dominant trunks", "Co-dominant trunks with included bark", "Conflict with building", "Conflict with traffic", "Crack", "Crack on branch", "Crack on root", "Crooks", "Crossing branches", "Crossing trunks", "Crown", "Crown growth suppressed by adjacent trees", "Dead branch", "Dead branch_close up", "Dead branches", "Dead crown", "Dead frond", "Dead fronds", "Dead stub", "Dead surface root", "Dead tree", "Dead trunk", "Dead trunk base", "Dead twigs", "Dead wood on branch", "Dead wood on crown", "Dead wood on trunk", "Dead wood on trunk base", "Debris", "Decay on branch", "Decay on roots", "Decay on trunk", "Decaying branch", "Decaying trunk", "Decaying trunk base", "Dehydrated trunk", "Dieback", "Drainage channel embankment", "Drooping branches", "Epicormics", "Epiphytic plant", "Exposed dead wood", "Exposed dead wood on branch", "Exposed dead wood on crown", "Exposed dead wood on trunk", "Exposed dead wood on trunk base", "Exposed root", "Fissures on branches", "Fungal fruiting bodies on branch", "Fungal fruiting bodies on root", "Fungal fruiting bodies on trunk", "Fungal fruiting bodies on trunk base", "Fungal fruiting body on branch", "Fungal fruiting body on root", "Fungal fruiting body on trunk", "Fungal fruiting body on trunk base", "Fungi", "Gall", "Galls", "Girdling root", "Girdling roots", "Hanger", "Heavy lateral branch", "Imbalanced crown", "In conflict building", "In conflict fencing", "In conflict hoarding", "In conflict the building", "In conflict the building on crown", "In conflict the building on trunk", "In conflict the fencing", "In conflict the fencing on crown", "In conflict the fencing on trunk", "In conflict the hoarding", "In conflict the hoarding on crown", "In conflict the hoarding on trunk", "In conflict the wall", "In conflict the wall on crown", "In conflict the wall on trunk", "In conflict wall", "In conflict with the hoarding", "Included bark", "Included bark with response growth", "Leaning", "Leaning due to phototropism", "Leaning with self-correction", "Leaning with staking", "Leaning without root-plate movement", "Lion's tailing", "Low live crown ratio", "Main trunk broken", "Mechanical injury", "Minor dead branch", "Minor dieback", "Minor sap flow", "Missing leader", "Multiple trunks", "Narrowing trunk", "No hollow detected", "No visible root flare", "Old termite track", "On slope", "Overextended branch", "Overgrown", "Parasitic plant", "Penciling", "Poor health", "Poor taper", "Previous root-plate movement", "Pruning wound on branch", "Pruning wound on trunk", "Reduced crown", "Removed", "Restricted root debris", "Restricted root growth", "Restricted root hoarding", "Root", "Root plate movement", "Sap flow", "Seasonal defoliation", "Severely sparse foliage", "Shore", "Sign of borer", "Sign of pest", "Sign of pest infestation", "Sign of Phauda flammans infestation", "Slightly leaning", "Small crown size", "Soil erosion", "Sparse foliage", "Spiral grain", "Split", "Split on branch", "Split on root", "Stump", "Strangled by ficus seedling", "Sunscald", "Suppressed by adjacent trees", "Suspected BRRD", "Suspected hollow by sounding test", "Swelling", "Tag", "Tearing wound", "Termite mud tubes", "Termite track", "Termite track with live termite", "Topped", "Tree is located proximity to the building", "Tree is located proximity to the fencing", "Tree is located proximity to the hoarding", "Tree is located proximity to the hoarding/building", "Tree is located proximity to the wall", "Tree located at drainage channel embankment", "Tree located near hoarding", "Trunk", "Trunk base", "Trunk conflict with railing", "Uprooted", "V-shaped crotch with included bark", "Whole view", "Wilted apical bud", "Wilted crown", "Wilting", "Wilting fronds", "Within construction site", "Wound on branch", "Wound on crown", "Wound on lower trunk", "Wound on roots", "Wound on trunk", "Wound on trunk base", "Wound on trunk union", "Wound sealed by concrete"];
 
 const SPECIES = [{"sci":"Neodypsis decaryi","zh":["三角葵"]},{"sci":"Callistemon viminalis","zh":["串錢柳"]},{"sci":"Yulania × soulangeana","zh":["二喬木蘭"]},{"sci":"Litsea monopetala","zh":["假柿樹"]},{"sci":"Archontophoenix alexandrae","zh":["假檳榔"]},{"sci":"Ficus rumphii","zh":["假菩提樹","心葉榕"]},{"sci":"Sterculia lanceolata","zh":["假蘋婆"]},{"sci":"Platycladus orientalis","zh":["側柏"]},{"sci":"Schefflera actinophylla","zh":["傘樹"]},{"sci":"Alangium chinense","zh":["八角楓"]},{"sci":"Erythrina variegata","zh":["刺桐"]},{"sci":"Phoenix loureiroi","zh":["刺葵"]},{"sci":"Dalbergia assamica","zh":["南嶺黃檀"]},{"sci":"Choerospondias axillaris","zh":["南酸棗"]},{"sci":"Ficus elastica","zh":["印度橡樹"]},{"sci":"Acacia confusa","zh":["台灣相思"]},{"sci":"Michelia figo","zh":["含笑"]},{"sci":"Ravenea rivularis","zh":["國王椰子"]},{"sci":"Juniperus chinensis","zh":["圓柏"]},{"sci":"Aquilaria sinensis","zh":["土沉香"]},{"sci":"Bridelia tomentosa","zh":["土蜜樹"]},{"sci":"Salix babylonica","zh":["垂柳"]},{"sci":"Ficus benjamina","zh":["垂葉榕"]},{"sci":"Roystonea regia","zh":["大王椰子","王棕"]},{"sci":"Lagerstroemia speciosa","zh":["大花紫薇"]},{"sci":"Albizia lebbeck","zh":["大葉合歡"]},{"sci":"Eucalyptus robusta","zh":["大葉桉"]},{"sci":"Ficus virens var. sublanceolata","zh":["大葉榕"]},{"sci":"Acacia mangium","zh":["大葉相思"]},{"sci":"Nerium oleander","zh":["夾竹桃"]},{"sci":"Bauhinia variegata","zh":["宮粉羊蹄甲"]},{"sci":"Ficus hispida","zh":["對葉榕"]},{"sci":"Terminalia mantaly","zh":["小葉欖仁"]},{"sci":"Eucalyptus urophylla","zh":["尾葉桉"]},{"sci":"Ligustrum sinense","zh":["山指甲"]},{"sci":"Ligustrum lucidum","zh":["女貞","大葉女貞"]},{"sci":"Elaeocarpus sylvestris","zh":["山杜英"]},{"sci":"Syzygium levinei","zh":["山蒲桃"]},{"sci":"Spondias lakonensis","zh":["嶺南酸棗"]},{"sci":"Ailanthus fordii","zh":["常綠臭椿","福氏臭椿"]},{"sci":"Dypsis lutescens","zh":["散尾葵"]},{"sci":"Ficus tinctoria subsp. gibbosa","zh":["斜葉榕"]},{"sci":"Ravenala madagascariensis","zh":["旅人蕉"]},{"sci":"Phoenix roebelenii","zh":["日本葵","軟葉刺葵"]},{"sci":"Bombax ceiba","zh":["木棉"]},{"sci":"Vernicia montana","zh":["木油樹"]},{"sci":"Carica papaya","zh":["木瓜"]},{"sci":"Schima superba","zh":["木荷"]},{"sci":"Casuarina equisetifolia","zh":["木麻黃"]},{"sci":"Celtis sinensis","zh":["朴","朴樹"]},{"sci":"Mangifera indica","zh":["杧果"],"aliases":["芒果","mango"]},{"sci":"Eriobotrya japonica","zh":["枇杷"]},{"sci":"Citrus maxima","zh":["柚"]},{"sci":"Eucalyptus saligna","zh":["柳葉桉"]},{"sci":"Prunus persica","zh":["桃"]},{"sci":"Eucalyptus spp.","zh":["桉屬"]},{"sci":"Morus alba","zh":["桑"]},{"sci":"Reevesia thyrsoidea","zh":["梭羅樹"]},{"sci":"Hyophorbe verschaffeltii","zh":["棍棒椰子"]},{"sci":"Trachycarpus fortunei","zh":["棕櫚"]},{"sci":"Averrhoa carambola","zh":["楊桃"]},{"sci":"Liquidambar formosana","zh":["楓香"]},{"sci":"Brachychiton acerifolius","zh":["槭葉蘋婆"]},{"sci":"Michelia chapensis","zh":["樂昌含笑"]},{"sci":"Cinnamomum camphora","zh":["樟","樟樹"]},{"sci":"Crateva unilocularis","zh":["樹頭菜","魚木"]},{"sci":"Olea europaea","zh":["橄欖"]},{"sci":"Areca catechu","zh":["檳榔"]},{"sci":"Eucalyptus citriodora","zh":["檸檬桉"],"aliases":["Corymbia citriodora"]},{"sci":"Terminalia catappa","zh":["欖仁","欖仁樹"]},{"sci":"Elaeocarpus rugosus","zh":["毛果杜英"]},{"sci":"Eucalyptus torelliana","zh":["毛葉桉"],"aliases":["Corymbia torelliana"]},{"sci":"Elaeocarpus hainanensis","zh":["水石榕"]},{"sci":"Cleistocalyx nervosum","zh":["水翁"]},{"sci":"Pongamia pinnata","zh":["水黃皮"]},{"sci":"Elaeis guineensis","zh":["油棕"]},{"sci":"Bauhinia × blakeana","zh":["洋紫荊"],"aliases":["洋紫荆","香港市花"]},{"sci":"Ormosia pinnata","zh":["海南紅豆"]},{"sci":"Syzygium cumini","zh":["海南蒲桃"]},{"sci":"Cerbera manghas","zh":["海芒果"]},{"sci":"Machilus spp.","zh":["潤楠屬"]},{"sci":"Litsea glutinosa","zh":["潺槁樹"]},{"sci":"Pinus elliottii","zh":["濕地松"]},{"sci":"Spathodea campanulata","zh":["火焰木"]},{"sci":"Sapium sebiferum","zh":["烏桕"]},{"sci":"Wodyetia bifurcata","zh":["狐尾椰子"]},{"sci":"Ficus pandurata","zh":["琴葉榕"]},{"sci":"Ficus annulata","zh":["環紋榕"]},{"sci":"Psidium guajava","zh":["番石榴"]},{"sci":"Araucaria heterophylla","zh":["異葉南洋杉"]},{"sci":"Araucaria columnaris","zh":["柱葉南洋杉"],"aliases":["小葉南洋杉"]},{"sci":"Melaleuca cajuputi","zh":["白千層"],"aliases":["Melaleuca cajuputi subsp. Cumingiana"]},{"sci":"Mallotus paniculatus","zh":["白楸"]},{"sci":"Bauhinia variegata var. candida","zh":["白花羊蹄甲"]},{"sci":"Michelia × alba","zh":["白蘭"],"aliases":["Magnolia x alba","Magnolia × alba"]},{"sci":"Syagrus romanzoffiana","zh":["皇后葵"]},{"sci":"Machilus breviflora","zh":["短序潤楠"]},{"sci":"Caryota mitis","zh":["短穗魚尾葵"]},{"sci":"Aleurites moluccana","zh":["石栗"],"aliases":["Aleurites moluccanus"]},{"sci":"Cordia dichotoma","zh":["破布木"]},{"sci":"Garcinia spicata","zh":["福木"]},{"sci":"Bischofia trifoliata","zh":["秋楓"]},{"sci":"Nageia nagi","zh":["竹柏"]},{"sci":"Ficus subpisocarpa","zh":["筆管榕"]},{"sci":"Alstonia scholaris","zh":["糖膠樹"]},{"sci":"Callistemon rigidus","zh":["紅千層"]},{"sci":"Artocarpus nitidus subsp. lingnanensis","zh":["紅桂木"]},{"sci":"Prunus mume cv. Alphandii","zh":["紅梅"]},{"sci":"Lophostemon confertus","zh":["紅膠木"]},{"sci":"Bauhinia purpurea","zh":["紅花羊蹄甲"]},{"sci":"Grevillea banksii","zh":["紅花銀樺"]},{"sci":"Tabebuia rosea","zh":["紅花風鈴木"]},{"sci":"Pterocarpus indicus","zh":["紫檀"]},{"sci":"Lagerstroemia indica","zh":["紫薇"]},{"sci":"Eucalyptus tereticornis","zh":["細葉桉"]},{"sci":"Ficus microcarpa","zh":["細葉榕"]},{"sci":"Chorisia speciosa","zh":["絲木棉"]},{"sci":"Thespesia populnea","zh":["繖楊"]},{"sci":"Podocarpus macrophyllus","zh":["羅漢松"]},{"sci":"Bauhinia spp.","zh":["羊蹄甲屬"]},{"sci":"Acacia auriculiformis","zh":["耳果相思"]},{"sci":"Ficus racemosa","zh":["聚果榕"]},{"sci":"Cassia fistula","zh":["臘腸樹","豬腸豆"]},{"sci":"Erythrina indica cv. Picta","zh":["花葉刺桐"]},{"sci":"Ficus elastica cv. Variegata","zh":["花葉印度橡樹"]},{"sci":"Ficus benjamina cv. Variegata","zh":["花葉垂榕"]},{"sci":"Melia azedarach","zh":["苦楝"]},{"sci":"Tetradium glabrifolium","zh":["楝葉吳茱萸"],"aliases":["Evodia glabrifolia"]},{"sci":"Litchi chinensis","zh":["荔枝"],"aliases":["荔支"]},{"sci":"Magnolia grandiflora","zh":["荷花玉蘭"]},{"sci":"Artocarpus heterophyllus","zh":["菠蘿蜜"]},{"sci":"Ficus religiosa","zh":["菩提樹"]},{"sci":"Machilus chinensis","zh":["華潤楠"]},{"sci":"Washingtonia robusta","zh":["華盛頓葵"]},{"sci":"Garcinia subelliptica","zh":["菲島福木"]},{"sci":"Taxodium distichum","zh":["落羽杉"]},{"sci":"Syzygium jambos","zh":["蒲桃"]},{"sci":"Livistona chinensis","zh":["蒲葵"]},{"sci":"Jacaranda mimosifolia","zh":["藍花楹"]},{"sci":"Cycas revoluta","zh":["蘇鐵"]},{"sci":"Sterculia nobilis","zh":["蘋婆"]},{"sci":"Cleidiocarpon cavaleriei","zh":["蝴蝶果"]},{"sci":"Macaranga tanarius","zh":["血桐"]},{"sci":"Castanopsis fissa","zh":["裂斗錐栗"]},{"sci":"Koelreuteria bipinnata","zh":["複羽葉欒樹"]},{"sci":"Hyophorbe lagenicaulis","zh":["酒瓶椰子"]},{"sci":"Beaucarnea recurvata","zh":["酒瓶蘭"]},{"sci":"Xanthostemon chrysanthus","zh":["金蒲桃"]},{"sci":"Crateva trifoliata","zh":["鈍葉魚木"]},{"sci":"Leucaena leucocephala","zh":["銀合歡"]},{"sci":"Aporusa dioica","zh":["銀柴"]},{"sci":"Grevillea robusta","zh":["銀樺"]},{"sci":"Phoenix sylvestris","zh":["銀海棗"]},{"sci":"Peltophorum tonkinense","zh":["銀珠"]},{"sci":"Terminalia mantaly cv. 'Tricolour'","zh":["錦葉欖仁"]},{"sci":"Ilex rotunda","zh":["鐵冬青"]},{"sci":"Senna siamea","zh":["鐵刀木"]},{"sci":"Polyalthia longifolia","zh":["長葉暗羅"]},{"sci":"Ficus longifolia","zh":["長葉榕"]},{"sci":"Hamelia patens","zh":["長隔木"]},{"sci":"Terminalia arjuna","zh":["阿江欖仁"]},{"sci":"Cinnamomum burmannii","zh":["陰香"]},{"sci":"Peltophorum pterocarpum","zh":["雙翼豆"]},{"sci":"Plumeria rubra","zh":["雞蛋花"]},{"sci":"Elaeocarpus yunnanensis","zh":["雲南杜英"]},{"sci":"Chamaecyparis pisifera cv. Squarrosa","zh":["雲松"]},{"sci":"Ficus variegata","zh":["青果榕"]},{"sci":"Khaya senegalensis","zh":["非洲桃花心木","非洲楝"]},{"sci":"Phyllanthus emblica","zh":["餘甘子"]},{"sci":"Toona sinensis","zh":["香椿"]},{"sci":"Pinus massoniana","zh":["馬尾松"]},{"sci":"Pachira aquatica","zh":["馬拉巴栗"]},{"sci":"Ficus altissima","zh":["高山榕"]},{"sci":"Caryota maxima","zh":["魚尾葵"]},{"sci":"Delonix regia","zh":["鳳凰木"]},{"sci":"Schefflera heptaphylla","zh":["鴨腳木"]},{"sci":"Artocarpus altilis","zh":["麵包樹"]},{"sci":"Chukrasia tabularis","zh":["麻楝"]},{"sci":"Senna surattensis","zh":["黃槐"]},{"sci":"Hibiscus tiliaceus","zh":["黃槿"]},{"sci":"Clausena lansium","zh":["黃皮"]},{"sci":"Erythrina indica var. picta","zh":["黃脈刺桐"]},{"sci":"Thevetia peruviana","zh":["黃花夾竹桃"]},{"sci":"Michelia champaca","zh":["黃蘭"],"aliases":["Magnolia champaca"]},{"sci":"Tabebuia chrysantha","zh":["黃鐘木"]},{"sci":"Juniperus chinensis var. kaizuka","zh":["龍柏"],"aliases":["Juniperus chinensis 'Kaizuca'","Juniperus chinensis 'Kaizuka'"]},{"sci":"Dimocarpus longan","zh":["龍眼"],"aliases":["龍眼樹"]}];
-const state = { job: "", rows: [], page: 0, treePrefix: "", filter: "all", pendingImport: null, defectTarget: null, recTarget: null, speciesTarget: null, conditionTarget: null, conditionFocusLock: false, numTarget: null, activeRowId: null, workRowId: null, pendingUnlockId: null, pendingDeleteId: null, unlockCloseLock: false, measureStash: null, editStash: null, remarkMod: "", remarkMode: "A", lockCompleted: true, layoutMode: "auto", lastChosenSpecies: "" };
+const state = { job: "", rows: [], page: 0, treePrefix: "", filter: "all", pendingImport: null, defectTarget: null, recTarget: null, speciesTarget: null, conditionTarget: null, conditionFocusLock: false, numTarget: null, activeRowId: null, workRowId: null, pendingUnlockId: null, pendingDeleteId: null, unlockCloseLock: false, measureStash: null, editStash: null, remarkMod: "", remarkMode: "A", lockCompleted: true, layoutMode: "auto", pageSize: 10, darkMode: false, saveRemindOn: true, lastChosenSpecies: "" };
 
 function emptyRow() {
   return { treeNo: "", species: "", h: "", s: "", dbh: "", condition: "", remarks: "", remarksOld: "", recommendation: "", recommendationOld: "", done: false, removed: false, orange: false };
@@ -1929,6 +2075,192 @@ function initLayoutMode() {
     window.visualViewport.addEventListener("scroll", applyLayoutClass);
   }
 }
+function parsePageSize(v) {
+  const n = Number(v);
+  return PAGE_SIZE_OPTIONS.includes(n) ? n : 10;
+}
+function pageSize() {
+  return parsePageSize(state.pageSize);
+}
+function syncPageSizeButtons() {
+  const cur = String(pageSize());
+  document.querySelectorAll("#pageSizeBar button").forEach(b => {
+    b.classList.toggle("on", b.dataset.pagesize === cur);
+  });
+}
+function setPageSize(next) {
+  next = parsePageSize(next);
+  const prev = pageSize();
+  if (prev === next) {
+    syncPageSizeButtons();
+    return;
+  }
+  let keepAbs = -1;
+  const keepId = state.activeRowId || state.workRowId;
+  if (keepId) keepAbs = state.rows.findIndex(r => r.id === keepId);
+  if (keepAbs < 0) {
+    const indexes = filteredIndexes();
+    const start = state.page * prev;
+    if (indexes.length) keepAbs = indexes[Math.min(Math.max(0, start), indexes.length - 1)];
+  }
+  state.pageSize = next;
+  padToPageMultiple();
+  if (keepAbs >= 0) {
+    const indexes = filteredIndexes();
+    const pos = indexes.indexOf(keepAbs);
+    state.page = pos >= 0 ? Math.floor(pos / next) : 0;
+  } else {
+    state.page = 0;
+  }
+  const pages = pageCount();
+  if (state.page > pages - 1) state.page = Math.max(0, pages - 1);
+  if (state.page < 0) state.page = 0;
+  save();
+  syncPageSizeButtons();
+  render();
+}
+function initPageSize() {
+  document.querySelectorAll("#pageSizeBar button").forEach(b => {
+    b.addEventListener("click", ev => {
+      ev.preventDefault();
+      setPageSize(b.dataset.pagesize);
+    });
+  });
+  syncPageSizeButtons();
+}
+function parseDarkModeSetting(v) {
+  if (v === true || v === 1 || v === "1") return true;
+  const s = String(v == null ? "" : v).trim().toLowerCase();
+  return s === "true" || s === "on" || s === "yes" || s === "y" || s === "dark";
+}
+function syncDarkModeToggle() {
+  const el = document.getElementById("darkModeChk");
+  if (el) el.checked = !!state.darkMode;
+  document.documentElement.classList.toggle("theme-dark", !!state.darkMode);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", state.darkMode ? "#163528" : "#1b5e3b");
+}
+function setDarkMode(on) {
+  const next = !!on;
+  if (!!state.darkMode === next) {
+    syncDarkModeToggle();
+    return;
+  }
+  state.darkMode = next;
+  save();
+  syncDarkModeToggle();
+}
+function initDarkMode() {
+  const el = document.getElementById("darkModeChk");
+  if (el) el.addEventListener("change", () => { setDarkMode(el.checked); });
+  syncDarkModeToggle();
+}
+function parseSaveRemindSetting(v) {
+  if (v === undefined || v === null || v === "") return true;
+  if (v === false || v === 0 || v === "0") return false;
+  const s = String(v).trim().toLowerCase();
+  if (s === "false" || s === "off" || s === "no" || s === "n") return false;
+  return true;
+}
+let saveRemindTimer = null;
+let saveRemindDue = false;
+let lastExportOrRemindAt = Date.now();
+function syncSaveRemindToggle() {
+  const el = document.getElementById("saveRemindChk");
+  if (el) el.checked = state.saveRemindOn !== false;
+}
+function setSaveRemindOn(on) {
+  const next = !!on;
+  state.saveRemindOn = next;
+  save();
+  syncSaveRemindToggle();
+  if (next) {
+    lastExportOrRemindAt = Date.now();
+    saveRemindDue = false;
+    hideSaveRemindBar();
+    scheduleSaveRemind();
+  } else {
+    clearTimeout(saveRemindTimer);
+    saveRemindTimer = null;
+    saveRemindDue = false;
+    hideSaveRemindBar();
+  }
+}
+function hideSaveRemindBar() {
+  const bar = document.getElementById("saveRemindBar");
+  if (bar) bar.hidden = true;
+}
+function showSaveRemindBar() {
+  const bar = document.getElementById("saveRemindBar");
+  if (bar) bar.hidden = false;
+}
+function isBlockingUiOpen() {
+  if (typeof isSheetModalOpen === "function" && isSheetModalOpen()) return true;
+  const ids = ["unlockDlg", "deleteDlg", "clearDlg", "importDlg", "oldDelDlg"];
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    if (el && el.open) return true;
+  }
+  if (document.body.classList.contains("species-open")) return true;
+  if (document.body.classList.contains("numpad-open")) return true;
+  if (typeof isHwOpen === "function" && isHwOpen()) return true;
+  return false;
+}
+function scheduleSaveRemind() {
+  clearTimeout(saveRemindTimer);
+  saveRemindTimer = null;
+  if (state.saveRemindOn === false) {
+    hideSaveRemindBar();
+    saveRemindDue = false;
+    return;
+  }
+  const wait = Math.max(0, SAVE_REMIND_MS - (Date.now() - lastExportOrRemindAt));
+  saveRemindTimer = setTimeout(() => {
+    saveRemindDue = true;
+    tryShowSaveRemind();
+  }, wait);
+}
+function tryShowSaveRemind() {
+  if (!saveRemindDue || state.saveRemindOn === false) return;
+  if (isBlockingUiOpen()) return;
+  showSaveRemindBar();
+}
+function dismissSaveRemind() {
+  hideSaveRemindBar();
+  saveRemindDue = false;
+  lastExportOrRemindAt = Date.now();
+  scheduleSaveRemind();
+}
+function noteExcelExported() {
+  hideSaveRemindBar();
+  saveRemindDue = false;
+  lastExportOrRemindAt = Date.now();
+  scheduleSaveRemind();
+}
+function initSaveRemind() {
+  const exp = document.getElementById("saveRemindExport");
+  const dis = document.getElementById("saveRemindDismiss");
+  const chk = document.getElementById("saveRemindChk");
+  if (exp) exp.addEventListener("click", ev => {
+    ev.preventDefault();
+    exportXlsx().catch(err => { console.error(err); toast("匯出失敗"); });
+  });
+  if (dis) dis.addEventListener("click", ev => {
+    ev.preventDefault();
+    dismissSaveRemind();
+  });
+  if (chk) chk.addEventListener("change", () => { setSaveRemindOn(chk.checked); });
+  syncSaveRemindToggle();
+  lastExportOrRemindAt = Date.now();
+  scheduleSaveRemind();
+  ["defectDlg", "recDlg", "conditionDlg", "unlockDlg", "deleteDlg", "clearDlg", "importDlg", "oldDelDlg"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("close", () => { setTimeout(tryShowSaveRemind, 0); });
+  });
+  const mo = new MutationObserver(() => { setTimeout(tryShowSaveRemind, 0); });
+  mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+}
 function setWorkRow(row) {
   state.workRowId = row && row.id ? row.id : null;
 }
@@ -2028,17 +2360,17 @@ function isViewLimited() {
   return !!(document.getElementById("q").value.trim() || (state.filter && state.filter !== "all"));
 }
 function pageCount() {
-  return Math.max(1, Math.ceil(filteredIndexes().length / PAGE_SIZE));
+  return Math.max(1, Math.ceil(filteredIndexes().length / pageSize()));
 }
 function padToPageMultiple() {
   if (isViewLimited()) return;
   if (!state.rows.length) {
-    for (let i = 0; i < PAGE_SIZE; i++) state.rows.push(emptyRowWithId());
+    for (let i = 0; i < pageSize(); i++) state.rows.push(emptyRowWithId());
     return;
   }
-  const rem = state.rows.length % PAGE_SIZE;
+  const rem = state.rows.length % pageSize();
   if (rem !== 0) {
-    for (let i = 0; i < PAGE_SIZE - rem; i++) state.rows.push(emptyRowWithId());
+    for (let i = 0; i < pageSize() - rem; i++) state.rows.push(emptyRowWithId());
   }
 }
 
@@ -2097,6 +2429,9 @@ function load() {
     if (data.remarkMode === "A" || data.remarkMode === "B" || data.remarkMode === "C") state.remarkMode = data.remarkMode;
     state.lockCompleted = parseLockCompletedSetting(data.lockCompleted);
     state.layoutMode = parseLayoutMode(data.layoutMode);
+    state.pageSize = parsePageSize(data.pageSize);
+    state.darkMode = parseDarkModeSetting(data.darkMode);
+    state.saveRemindOn = parseSaveRemindSetting(data.saveRemindOn);
     if (cleaned) save();
   }
   padToPageMultiple();
@@ -2106,7 +2441,7 @@ function load() {
 }
 
 function save() {
-  const payload = { job: state.job, rows: state.rows, page: state.page, treePrefix: state.treePrefix, filter: state.filter, remarkMode: state.remarkMode, lockCompleted: !!state.lockCompleted, layoutMode: parseLayoutMode(state.layoutMode), savedAt: new Date().toISOString(), ver: APP_VER };
+  const payload = { job: state.job, rows: state.rows, page: state.page, treePrefix: state.treePrefix, filter: state.filter, remarkMode: state.remarkMode, lockCompleted: !!state.lockCompleted, layoutMode: parseLayoutMode(state.layoutMode), pageSize: pageSize(), darkMode: !!state.darkMode, saveRemindOn: state.saveRemindOn !== false, savedAt: new Date().toISOString(), ver: APP_VER };
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (e) {
     if (!save._failToast) {
       save._failToast = true;
@@ -2355,11 +2690,14 @@ function render() {
   syncRemarkModeButtons();
   syncRemarksOldBar();
   syncLockCompletedToggle();
+  syncPageSizeButtons();
+  syncDarkModeToggle();
+  syncSaveRemindToggle();
   document.getElementById("btnPrev").disabled = state.page <= 0;
   document.getElementById("btnNext").disabled = false;
   const indexes = filteredIndexes();
-  const start = state.page * PAGE_SIZE;
-  const slice = indexes.slice(start, start + PAGE_SIZE);
+  const start = state.page * pageSize();
+  const slice = indexes.slice(start, start + pageSize());
   const tb = document.getElementById("tbody");
   const keepId = state.numTarget && state.numTarget.closest ? (state.numTarget.closest("tr") && state.numTarget.dataset.key) : null;
   const keepRowId = state.numTarget && state.numTarget.closest && state.numTarget.closest("tr") ? state.numTarget.closest("tr").dataset.id : null;
@@ -2615,7 +2953,7 @@ function goPage(delta) {
     if (isViewLimited()) return;
     pushUndo("page");
     endUndoCoalesce();
-    for (let i = 0; i < PAGE_SIZE; i++) state.rows.push(emptyRowWithId());
+    for (let i = 0; i < pageSize(); i++) state.rows.push(emptyRowWithId());
     state.page += 1;
     save();
     render();
@@ -2924,8 +3262,8 @@ function lastTreeSerial() {
 }
 function currentPageIndexes() {
   const indexes = filteredIndexes();
-  const start = state.page * PAGE_SIZE;
-  return indexes.slice(start, start + PAGE_SIZE);
+  const start = state.page * pageSize();
+  return indexes.slice(start, start + pageSize());
 }
 function bulkFillAnchorIndex(pageIdx) {
   let row = currentActiveRow();
@@ -5139,8 +5477,8 @@ function copyExportRows(rows) {
 }
 function currentPageExpectedCount() {
   const indexes = filteredIndexes();
-  const start = state.page * PAGE_SIZE;
-  return indexes.slice(start, start + PAGE_SIZE).length;
+  const start = state.page * pageSize();
+  return indexes.slice(start, start + pageSize()).length;
 }
 function recoverSheetIfNeeded() {
   const tb = document.getElementById("tbody");
@@ -5174,6 +5512,7 @@ async function exportXlsx() {
   } else {
     recoverSheetIfNeeded();
   }
+  noteExcelExported();
   toast(exportRows.length ? "已匯出 " + exportRows.length + " 棵" : "已匯出空白表（未有記錄）");
 }
 
@@ -5182,7 +5521,7 @@ function escapeScriptJson(obj) {
 }
 
 function exportHtmlBackup() {
-  const payload = { job: state.job, rows: state.rows, lockCompleted: !!state.lockCompleted, layoutMode: parseLayoutMode(state.layoutMode), savedAt: new Date().toISOString() };
+  const payload = { job: state.job, rows: state.rows, lockCompleted: !!state.lockCompleted, layoutMode: parseLayoutMode(state.layoutMode), pageSize: pageSize(), darkMode: !!state.darkMode, saveRemindOn: state.saveRemindOn !== false, savedAt: new Date().toISOString() };
   const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML.replace(
     /<script id="data-store" type="application\/json">[\s\S]*?<\/script>/,
     '<script id="data-store" type="application/json">' + escapeScriptJson(payload) + "</scr"+"ipt>"
@@ -6149,7 +6488,7 @@ document.getElementById("q").addEventListener("input", () => {
   if (nq) {
     const hits = locateTreeIndexes(nq);
     state.searchHits = new Set(hits.map(i => state.rows[i].id));
-    if (hits.length) state.page = Math.floor(hits[0] / PAGE_SIZE);
+    if (hits.length) state.page = Math.floor(hits[0] / pageSize());
   } else {
     state.searchHits = null;
     state.page = 0;
@@ -6351,6 +6690,9 @@ initViewFilter();
 initRemarkMode();
 initLockCompletedToggle();
 initLayoutMode();
+initPageSize();
+initDarkMode();
+initSaveRemind();
 initDefectPartPop();
 syncAppVerMark();
 render();
