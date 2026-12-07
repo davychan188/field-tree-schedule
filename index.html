@@ -510,6 +510,23 @@
   }
   button.chip:hover, button.chip:focus { background: #cfe4d5; }
   dialog.modal.rec-modal { width: min(640px, 96vw); }
+  .rec-custom-field { margin: 0 0 12px; }
+  #recCustom {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 16px;
+    font-family: inherit;
+    line-height: 1.35;
+    min-height: 72px;
+    resize: vertical;
+    color: var(--ink);
+    background: #fff;
+  }
+  #recCustom:focus { outline: 2px solid var(--green); outline-offset: 1px; }
   .rec-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1183,6 +1200,7 @@
   body.layout-phone .rec-grid { gap: 6px; margin: 4px 0 10px; }
   body.layout-phone .rec-grid button { min-height: 48px; font-size: 14px; padding: 6px 8px; }
   body.layout-phone #recChoices button { min-height: 52px; font-size: 16px; padding: 8px 10px; }
+  body.layout-phone #recCustom { font-size: 16px; min-height: 64px; }
   body.layout-phone .defect-list { max-height: 36vh; }
 
   .hw-open-btn { display: none; }
@@ -1363,6 +1381,7 @@
   html.theme-dark .defect-old .lab,
   html.theme-dark .defect-old-text { color: #ff8a80; }
   html.theme-dark dialog.modal { background: var(--card); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.55); }
+  html.theme-dark #recCustom { background: #24302a; color: var(--ink); border-color: #4a5c52; }
   html.theme-dark dialog.modal::backdrop { background: rgba(0,0,0,.65); }
   html.theme-dark .defect-list { border-color: var(--line); }
   html.theme-dark .defect-list button { background: #24302a; color: var(--ink); border-bottom-color: #3a4a40; }
@@ -1670,8 +1689,11 @@
 <dialog class="modal rec-modal" id="recDlg">
   <div class="modal-body">
     <h3>選擇 Recommendation</h3>
-    <p>可同時選多項，點方格勾選</p>
+    <p>可同時選多項，點方格勾選。亦可自行輸入或修改建議內容。</p>
     <div class="rec-grid" id="recChoices"></div>
+    <div class="field rec-custom-field">
+      <textarea id="recCustom" rows="3" placeholder="輸入建議" inputmode="text" lang="en" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+    </div>
     <div class="modal-actions">
       <button type="button" class="secondary" id="recClear">清空已選</button>
       <button type="button" id="recDone">完成</button>
@@ -1707,7 +1729,7 @@
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50];
 const SAVE_REMIND_MS = 45 * 60 * 1000;
-const APP_VER = "78";
+const APP_VER = "79";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -2928,6 +2950,7 @@ function render() {
           setActiveRow(row);
           beginEdit(row, "recommendation");
           state.recTarget = row.id;
+          syncRecCustomFromRow();
           renderRecPicker();
           openSheetModal(document.getElementById("recDlg"));
         });
@@ -6434,9 +6457,55 @@ function initDefectList() {
 function currentRecField() {
   return document.querySelector('tr[data-id="' + state.recTarget + '"] input[data-key="recommendation"]');
 }
-function renderRecPicker() {
+function recCustomField() {
+  return document.getElementById("recCustom");
+}
+function recDraftText() {
+  const custom = recCustomField();
+  if (custom) return custom.value;
   const input = currentRecField();
-  const selected = new Set(parseDefects(input ? input.value : ""));
+  return input ? input.value : "";
+}
+function syncRecCustomFromRow() {
+  const input = currentRecField();
+  const row = state.rows.find(r => r.id === state.recTarget);
+  const value = input ? input.value : (row ? String(row.recommendation || "") : "");
+  const custom = recCustomField();
+  if (custom) custom.value = value;
+}
+function applyRecText(text, opts) {
+  const value = String(text == null ? "" : text);
+  const custom = recCustomField();
+  if (custom && custom.value !== value) custom.value = value;
+  const input = currentRecField();
+  if (input) {
+    if (input.value !== value) {
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  } else {
+    const row = state.rows.find(r => r.id === state.recTarget);
+    if (row && !isRowLocked(row) && String(row.recommendation || "") !== value) {
+      pushUndo(row.id + ":recommendation");
+      row.recommendation = value;
+      save();
+      updateCountAndLists();
+    }
+  }
+  if (!opts || !opts.skipRender) renderRecPicker();
+}
+function flushRecDraft() {
+  applyRecText(recDraftText(), { skipRender: true });
+}
+function toggleRecPreset(name) {
+  const parts = parseDefects(recDraftText());
+  const idx = parts.indexOf(name);
+  if (idx >= 0) parts.splice(idx, 1);
+  else parts.push(name);
+  applyRecText(parts.join(", "));
+}
+function renderRecPicker() {
+  const selected = new Set(parseDefects(recDraftText()));
   const box = document.getElementById("recChoices");
   box.replaceChildren();
   RECOMMENDATIONS.forEach(d => {
@@ -6453,12 +6522,7 @@ function renderRecPicker() {
     b.appendChild(mark);
     b.appendChild(lab);
     b.addEventListener("click", () => {
-      if (selected.has(d)) selected.delete(d); else selected.add(d);
-      if (input) {
-        input.value = [...selected].join(", ");
-        input.dispatchEvent(new Event("input"));
-      }
-      renderRecPicker();
+      toggleRecPreset(d);
     });
     box.appendChild(b);
   });
@@ -6693,12 +6757,14 @@ document.getElementById("defectClear").addEventListener("click", ev => {
   renderDefectPicker();
 });
 bindOverlayDismiss(document.getElementById("recDone"), () => {
+  flushRecDraft();
   const dlg = document.getElementById("recDlg");
   if (dlg && dlg.open) dlg.close();
   endUndoCoalesce();
 });
 document.getElementById("recDlg").addEventListener("close", () => {
   armGhostClickShield();
+  flushRecDraft();
   const keepId = state.recTarget;
   commitEditStash();
   keepRowAfterModal(keepId);
@@ -6709,9 +6775,10 @@ document.getElementById("recClear").addEventListener("pointerdown", ev => { ev.s
 document.getElementById("recClear").addEventListener("click", ev => {
   ev.preventDefault();
   ev.stopPropagation();
-  const input = currentRecField();
-  if (input) { input.value = ""; input.dispatchEvent(new Event("input")); }
-  renderRecPicker();
+  applyRecText("");
+});
+document.getElementById("recCustom").addEventListener("input", () => {
+  applyRecText(recDraftText());
 });
 document.addEventListener("keydown", ev => {
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") {
