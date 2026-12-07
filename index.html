@@ -1459,6 +1459,7 @@
     <button type="button" data-pagesize="10" title="每頁 10 棵">10</button>
     <button type="button" data-pagesize="20" title="每頁 20 棵">20</button>
     <button type="button" data-pagesize="30" title="每頁 30 棵">30</button>
+    <button type="button" data-pagesize="50" title="每頁 50 棵">50</button>
   </div>
   <label class="lock-toggle" for="darkModeChk" title="切換深色模式">
     <input type="checkbox" id="darkModeChk">
@@ -1692,9 +1693,9 @@
 <datalist id="recList"></datalist>
 <script>
 const STORAGE_KEY = "field-tree-schedule-v1";
-const PAGE_SIZE_OPTIONS = [10, 20, 30];
+const PAGE_SIZE_OPTIONS = [10, 20, 30, 50];
 const SAVE_REMIND_MS = 45 * 60 * 1000;
-const APP_VER = "76";
+const APP_VER = "77";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -2542,20 +2543,8 @@ function toast(msg) {
 }
 
 function maybeAutoDone(row) {
-  if (restoring || !row || row.done) return;
-  row.done = true;
-  const tr = document.querySelector('table.sheet tbody tr[data-id="' + row.id + '"]');
-  if (tr) {
-    tr.classList.add("done");
-    const num = tr.querySelector("td.num");
-    if (num) {
-      num.classList.add("done");
-      num.setAttribute("aria-pressed", "true");
-      num.title = "取消完成";
-    }
-  }
-  syncMarkDoneButton();
-  updateCountAndLists();
+  // v77: never auto-mark complete; only 「完成」 / removed flow may set done
+  return;
 }
 function beginEdit(row, key) {
   if (restoring || !row || !key) return;
@@ -2573,7 +2562,6 @@ function commitEditStash() {
   state.editStash = null;
   if (!row) return;
   const cur = st.key === "species" ? row.species : (st.key === "dbh" ? dbhEditSignature(row) : String(row[st.key] == null ? "" : row[st.key]));
-  if (String(st.original || "").trim() !== String(cur || "").trim()) maybeAutoDone(row);
   renderIfFilterStale();
 }
 function renderIfFilterStale() {
@@ -2674,6 +2662,7 @@ function toggleRowDone(row) {
   row.done = !row.done;
   if (row.done) setWorkRow(row);
   else if (state.workRowId === row.id) state.workRowId = null;
+  state.activeRowId = row.id;
   save();
   render();
 }
@@ -3190,7 +3179,7 @@ function bindNumInput(input) {
     showKeypad(input);
   });
   input.addEventListener("keydown", ev => {
-    if (ev.key === "Enter") { ev.preventDefault(); numpadAdvance(); }
+    if (ev.key === "Enter") { ev.preventDefault(); hideKeypad(); }
   });
 }
 
@@ -3247,14 +3236,19 @@ function syncBulkPrefixButtons() {
 function treeNoSerial(val) {
   const p = parseTreeNo(val);
   const m = String(p.rest || "").trim().match(/^(\d+)$/);
-  return m ? { n: Number(m[1]), width: m[1].length } : null;
+  return m ? { n: Number(m[1]), width: m[1].length, prefix: p.prefix || "" } : null;
 }
-function lastTreeSerial() {
+function lastTreeSerial(prefix) {
   let last = 0, width = 1;
+  const want = String(prefix || "");
   state.rows.forEach(row => {
     const s = treeNoSerial(row.treeNo);
-    if (s) {
+    if (!s) return;
+    if (want && s.prefix !== want) return;
+    if (s.n > last) {
       last = s.n;
+      width = Math.max(width, s.width);
+    } else if (s.n === last) {
       width = Math.max(width, s.width);
     }
   });
@@ -3265,14 +3259,42 @@ function currentPageIndexes() {
   const start = state.page * pageSize();
   return indexes.slice(start, start + pageSize());
 }
-function bulkFillAnchorIndex(pageIdx) {
+function resolveBulkAnchorRow() {
   let row = currentActiveRow();
+  if (!row && state.workRowId) row = state.rows.find(r => r.id === state.workRowId) || null;
   if (!row && state.numTarget && state.numTarget.closest) {
     const tr = state.numTarget.closest("tr");
     const id = tr && tr.dataset.id;
     if (id) row = state.rows.find(r => r.id === id) || null;
   }
-  if (!row || !treeNoSerial(row.treeNo)) return -1;
+  if (!row && state.speciesTarget) row = state.rows.find(r => r.id === state.speciesTarget) || null;
+  if (!row && state.conditionTarget) row = state.rows.find(r => r.id === state.conditionTarget) || null;
+  if (!row && state.defectTarget) row = state.rows.find(r => r.id === state.defectTarget) || null;
+  if (!row && state.recTarget) row = state.rows.find(r => r.id === state.recTarget) || null;
+  if (!row) {
+    const ae = document.activeElement;
+    if (ae && ae.closest) {
+      const tr = ae.closest("table.sheet tbody tr");
+      const id = tr && tr.dataset.id;
+      if (id) row = state.rows.find(r => r.id === id) || null;
+    }
+  }
+  return row || null;
+}
+function rowTreeNoForBulk(row) {
+  if (!row) return "";
+  if (state.numTarget && state.numTarget.closest && state.numTarget.dataset.key === "treeNo") {
+    const tr = state.numTarget.closest("tr");
+    if (tr && tr.dataset.id === row.id) {
+      const live = String(state.numTarget.value || "").trim();
+      if (live) return live;
+    }
+  }
+  return String(row.treeNo || "");
+}
+function bulkFillAnchorIndex(pageIdx) {
+  const row = resolveBulkAnchorRow();
+  if (!row || !treeNoSerial(rowTreeNoForBulk(row))) return -1;
   const idx = state.rows.findIndex(r => r.id === row.id);
   return idx >= 0 && pageIdx.includes(idx) ? idx : -1;
 }
@@ -3286,11 +3308,11 @@ function applyBulkTreePrefix(prefix) {
     endUndoCoalesce();
   }
   state.treePrefix = prefix;
-  const global = lastTreeSerial();
+  const global = lastTreeSerial(prefix);
   let n = global.last;
-  let width = global.width;
+  let width = Math.max(1, global.width);
   if (startBelowSelected >= 0) {
-    const selected = treeNoSerial(state.rows[startBelowSelected].treeNo);
+    const selected = treeNoSerial(rowTreeNoForBulk(state.rows[startBelowSelected]));
     n = selected.n;
     width = Math.max(width, selected.width);
   }
@@ -3821,7 +3843,6 @@ function toggleRowOrange() {
   pushUndo();
   endUndoCoalesce();
   row.orange = !row.orange;
-  maybeAutoDone(row);
   const td = input.closest("td");
   if (td) td.classList.toggle("h-orange", row.orange);
   save();
@@ -4046,7 +4067,7 @@ function renderSpeciesRecent() {
     b.title = "沿用最近輸入的品種：" + label;
     b.addEventListener("click", ev => {
       ev.preventDefault();
-      applySpeciesValueToTarget(value, true);
+      applySpeciesValueToTarget(value, false);
     });
     list.appendChild(b);
   });
@@ -4151,23 +4172,27 @@ function renderSpeciesSuggest() {
     b.appendChild(zh);
     b.appendChild(sci);
     b.addEventListener("click", () => {
-      applySpeciesValueToTarget(sp.sci, true);
+      applySpeciesValueToTarget(sp.sci, false);
     });
     box.appendChild(b);
   });
 }
 function speciesAdvance() {
+  // v77: 「下一個」仍可手動跳去 H；自動選種／Enter 唔會用呢個
   const input = currentSpeciesInput();
   hideSpeciesBar(true);
   const tr = input && input.closest("tr");
   const h = tr && tr.querySelector('input[data-key="h"]');
   if (h) h.focus();
 }
+function speciesConfirmStay() {
+  hideSpeciesBar(true);
+}
 function initSpeciesBar() {
   const box = document.getElementById("speciesInput");
   box.addEventListener("input", () => { renderSpeciesSuggest(); syncSpeciesPrevButton(); });
   box.addEventListener("keydown", ev => {
-    if (ev.key === "Enter") { ev.preventDefault(); speciesAdvance(); }
+    if (ev.key === "Enter") { ev.preventDefault(); speciesConfirmStay(); }
     if (ev.key === "Escape") { ev.preventDefault(); hideSpeciesBar(true); }
   });
   document.getElementById("speciesDone").addEventListener("click", ev => {
@@ -4196,7 +4221,7 @@ function initSpeciesBar() {
       ev.preventDefault();
       const raw = prevBtn.dataset.species || "";
       if (!String(raw).trim()) return;
-      applySpeciesValueToTarget(raw, true);
+      applySpeciesValueToTarget(raw, false);
     });
   }
 }
@@ -5899,7 +5924,6 @@ function applyKeepAllOldRemarks() {
   rows.forEach(row => {
     row.remarks = mergeRemarks(row.remarksOld, row.remarks);
     row.remarksOld = "";
-    maybeAutoDone(row);
     if (state.editStash && state.editStash.rowId === row.id && state.editStash.key === "remarks") {
       state.editStash.original = String(row.remarks || "");
     }
@@ -5930,7 +5954,6 @@ function applyDeleteAllOldRemarks() {
   endUndoCoalesce();
   rows.forEach(row => {
     row.remarksOld = "";
-    maybeAutoDone(row);
   });
   save();
   const dlgOpen = document.getElementById("defectDlg") && document.getElementById("defectDlg").open;

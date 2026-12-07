@@ -1,4 +1,4 @@
-const CACHE = "field-tree-schedule-v76";
+const CACHE = "field-tree-schedule-v77";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
