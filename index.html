@@ -1582,7 +1582,7 @@
     <div class="dbh-calc" id="dbhCalcLine" hidden></div>
     <div class="dbh-stem-row">
       <div class="dbh-stem-list" id="dbhStemList"></div>
-      <button type="button" class="secondary" id="dbhAddStem">加 D</button>
+      <button type="button" class="secondary" id="dbhAddStem">DBH2</button>
     </div>
     <div class="dbh-recent" id="dbhRecentBox">
       <span class="lab">最近記錄</span>
@@ -1729,7 +1729,7 @@
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50];
 const SAVE_REMIND_MS = 45 * 60 * 1000;
-const APP_VER = "79";
+const APP_VER = "80";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -2822,7 +2822,7 @@ function render() {
       if (c.key === "dbh") {
         const stems = dbhStemsFromRow(row);
         if (stems.length >= 2) {
-          input.title = stems.map((s, i) => "D" + (i + 1) + " " + s).join("、") + " → " + (row.dbh || "");
+          input.title = stems.map((s, i) => dbhStemName(i) + " " + s).join("、") + " → " + (row.dbh || "");
         }
       }
       input.dataset.key = c.key;
@@ -3593,6 +3593,9 @@ function commitDbhEdit(st) {
   }
   clearDbhEdit();
 }
+function dbhStemName(i) {
+  return i <= 0 ? "DBH" : "DBH" + (i + 1);
+}
 function renderDbhExtra() {
   const box = document.getElementById("dbhExtra");
   const calc = document.getElementById("dbhCalcLine");
@@ -3636,14 +3639,14 @@ function renderDbhExtra() {
   if (!shown.length) {
     const empty = document.createElement("span");
     empty.className = "stem-empty";
-    empty.textContent = "可輸入多條莖的直徑，再按「加 D」";
+    empty.textContent = "可輸入多條莖的直徑，再按「DBH2」";
     list.appendChild(empty);
   } else {
     shown.forEach((item, n) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = item.on ? "on" : "";
-      const label = item.index >= 0 ? ("D" + (item.index + 1) + " " + item.value) : ("D" + (n + 1) + " " + item.value);
+      const label = item.index >= 0 ? (dbhStemName(item.index) + " " + item.value) : (dbhStemName(n) + " " + item.value);
       b.textContent = label;
       b.title = "編輯此莖直徑";
       if (item.index >= 0) {
