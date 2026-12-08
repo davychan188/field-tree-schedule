@@ -1729,7 +1729,7 @@
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50];
 const SAVE_REMIND_MS = 45 * 60 * 1000;
-const APP_VER = "81";
+const APP_VER = "82";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -5778,14 +5778,83 @@ function parseSheetRows(sheetXml, sst) {
   }
   return rows;
 }
+// "430.0" -> "430"; keep one-decimal values such as "122.1".
+function tidyImportedNumber(val) {
+  const t = String(val == null ? "" : val).trim();
+  if (/^-?\d+\.0+$/.test(t)) return t.replace(/\.0+$/, "");
+  return t;
+}
+function importedNumberValue(val) {
+  const n = Number(String(val == null ? "" : val).trim());
+  return Number.isFinite(n) ? n : null;
+}
+// Exact (normalized) lookup only: scientific name, Chinese name or alias.
+function findSpeciesExact(text) {
+  const n = normSearch(decodeEntities(String(text == null ? "" : text)));
+  if (!n) return null;
+  return SPECIES.find(sp => normSearch(sp.sci) === n) ||
+    SPECIES.find(sp => (sp.zh || []).some(z => normSearch(z) === n)) ||
+    SPECIES.find(sp => (sp.aliases || []).some(a => normSearch(a) === n)) ||
+    null;
+}
+function latinNameVariants(latin) {
+  const base = String(latin || "").trim();
+  const out = [base];
+  const noSyn = base.replace(/[\(（]\s*syn\.?[^)）]*[\)）]/ig, " ").replace(/\s+/g, " ").trim();
+  if (noSyn) out.push(noSyn);
+  const syn = base.match(/[\(（]\s*syn\.?\s*([^)）]+)[\)）]/i);
+  if (syn) out.push(syn[1].trim());
+  return out.filter((v, i) => v && out.indexOf(v) === i);
+}
+// "Latin name/中文名" (FormOne Tree Species). Prefer exact matches (Chinese part first,
+// then Latin part) so cultivars such as "var. candida" / 'Kaizuca' are not collapsed to
+// the parent species by the loose genus+species matcher. If nothing matches exactly,
+// keep the Chinese part so the sheet still shows Chinese.
+function resolveImportedSpecies(raw) {
+  const text = String(raw == null ? "" : raw).trim();
+  if (!text) return "";
+  const slash = text.search(/[\/／]/);
+  if (slash < 0) return resolveSpeciesValue(text);
+  const latin = text.slice(0, slash).trim();
+  const zh = text.slice(slash + 1).trim();
+  const zhHasHan = /[\u3400-\u9fff]/.test(zh);
+  const zhParts = [];
+  if (zhHasHan) {
+    zhParts.push(zh);
+    const zhMain = zh.replace(/[\(（][^)）]*[\)）]/g, "").trim();
+    if (zhMain && zhMain !== zh) zhParts.push(zhMain);
+    const inner = zh.match(/[\(（]([^)）]+)[\)）]/);
+    if (inner && inner[1].trim()) zhParts.push(inner[1].trim());
+  }
+  for (const z of zhParts) {
+    const sp = findSpeciesExact(z);
+    if (sp) return sp.sci;
+  }
+  const latinParts = latinNameVariants(latin);
+  for (const l of latinParts) {
+    const sp = findSpeciesExact(l);
+    if (sp) return sp.sci;
+  }
+  // Loose match only when it does not drop a variety / cultivar / subspecies.
+  const cultivar = /\b(var|cv|subsp|ssp|f|forma)\b\.?'?/i.test(latin);
+  if (!cultivar) {
+    for (const l of latinParts) {
+      const sp = findSpecies(l);
+      if (sp) return sp.sci;
+    }
+  }
+  if (zhHasHan) return zh;
+  return text;
+}
+
 function mapImportedRows(table) {
   if (!table.length) return [];
   const aliases = {
     treeNo: ["tree no.", "tree no", "tree number", "treeno", "tree_id", "tree id", "new no.", "new no"],
-    species: ["species name", "species", "scientific name", "chinese name", "中文名", "品種", "樹種", "種名"],
+    species: ["species name", "species", "tree species", "scientific name", "chinese name", "中文名", "品種", "樹種", "種名"],
     h: ["h", "height", "height (m)", "height(m)", "h (m)", "h(m)", "ht", "ht (m)", "ht(m)", "overall height", "overall height (m)", "overall height(m)", "tree height", "tree height (m)"],
     s: ["s", "spread", "spread (m)", "spread(m)", "s (m)", "s(m)", "crown spread", "crown spread (m)", "crown spread(m)"],
-    dbh: ["dbh", "dbh (mm)", "dbh(mm)"],
+    dbh: ["dbh", "dbh (mm)", "dbh(mm)", "aggregated dbh", "aggregated dbh (mm)", "aggregated dbh(mm)", "aggregate dbh", "aggregate dbh (mm)"],
     condition: ["condition", "條件", "狀況", "health / structure / form", "h / s / f"],
     remarks: ["remarks (新)", "remarks (new)", "new remarks", "新備註", "新 remarks", "remarks", "remark", "defect", "defects"],
     recommendation: ["recommendation (新)", "recommendation (new)", "new recommendation", "新建議", "新 recommendation", "recommendation", "recommendations", "rec", "proposed mitigation measures", "proposed mitigation", "mitigation measures", "mitigation"],
@@ -5851,7 +5920,9 @@ function mapImportedRows(table) {
   for (let i = 0; i < Math.min(table.length, 15); i++) {
     const labels = (table[i] || []).map(normHeader);
     if (labels.some(x => x === "batch") && labels.some(x => x.includes("tree"))) { headerAt = i; break; }
-    if (labels.some(x => x === "tree no.") || labels.some(x => x === "species name") || labels.some(x => x === "new no.") || labels.some(x => x === "new no")) { headerAt = i; break; }
+    if (labels.some(x => x === "tree no." || x === "tree no" || x === "species name" || x === "new no." || x === "new no")) { headerAt = i; break; }
+    // Note: do not treat a lone "Tree Species" group label (two-row layouts) as the header row;
+    // FormOne's single header row is found via "tree no" above.
   }
   if (headerAt < 0) headerAt = table[0] && String(table[0][0] || "").includes("Tree Assessment") ? 1 : 0;
 
@@ -5880,7 +5951,14 @@ function mapImportedRows(table) {
   // Prefer Chinese Name / Scientific Name over a bare group "Species" label when both exist.
   const chineseNameIdx = findHeader(["chinese name", "中文名"]);
   const scientificNameIdx = findHeader(["scientific name"]);
-  const speciesNameIdx = findHeader(["species name", "species", "品種", "樹種", "種名"]);
+  const speciesNameIdx = findHeader(["species name", "species", "tree species", "品種", "樹種", "種名"]);
+  // FormOne / Tree Inventory Record layout (single header row): DBH1..DBH5 stems,
+  // "Tree not inspected Reason" = Removed, "Remedial Action" (+ Others) legacy recommendation.
+  const stemIdxs = [1, 2, 3, 4, 5].map(n => findHeader(["dbh" + n, "dbh" + n + " (mm)", "dbh" + n + "(mm)", "dbh " + n, "dbh " + n + " (mm)"]));
+  const notInspectedIdx = findHeader(["tree not inspected reason", "not inspected reason"]);
+  const remedialIdx = findHeader(["remedial action"]);
+  const remedialOthersIdx = findHeader(["remedial action (others)", "remedial action others"]);
+  const overallCondIdx = findHeader(["overall conditions", "overall condition"]);
   const healthIdx = findHeader(["health condition", "health", "健康"]);
   const structureIdx = findHeader(["structural condition", "structure condition", "structural", "structure", "結構"]);
   const formIdx = findHeader(["tree form", "form", "樹形", "形態"]);
@@ -5914,24 +5992,49 @@ function mapImportedRows(table) {
       rec[c.key] = cellValue(row, j);
     });
     if (isHeaderLikeTreeNo(rec.treeNo)) continue;
+    rec.h = tidyImportedNumber(rec.h);
+    rec.s = tidyImportedNumber(rec.s);
+    rec.dbh = tidyImportedNumber(rec.dbh);
 
     let speciesRaw = "";
     if (chineseNameIdx >= 0) speciesRaw = cellValue(row, chineseNameIdx);
     if (!speciesRaw && scientificNameIdx >= 0) speciesRaw = cellValue(row, scientificNameIdx);
     if (!speciesRaw && speciesNameIdx >= 0) speciesRaw = cellValue(row, speciesNameIdx);
     if (!speciesRaw && idx.species >= 0) speciesRaw = cellValue(row, idx.species);
-    if (speciesRaw) rec.species = resolveSpeciesValue(speciesRaw);
+    if (speciesRaw) rec.species = resolveImportedSpecies(speciesRaw);
 
     let conditionRaw = idx.condition >= 0 ? cellValue(row, idx.condition) : "";
     if (!conditionRaw && (healthIdx >= 0 || structureIdx >= 0 || formIdx >= 0)) {
-      const parts = [
-        cellValue(row, healthIdx),
-        cellValue(row, structureIdx),
-        cellValue(row, formIdx)
-      ];
-      if (parts.some(Boolean)) conditionRaw = parts.join("/");
+      const parts = {
+        health: normalizeConditionGrade(cellValue(row, healthIdx)),
+        structure: normalizeConditionGrade(cellValue(row, structureIdx)),
+        form: normalizeConditionGrade(cellValue(row, formIdx))
+      };
+      // Keep each grade in its own slot (e.g. Health + Tree Form with no Structure -> "F/-/F").
+      if (parts.health || parts.structure || parts.form) conditionRaw = parts;
+    }
+    if (!conditionRaw && overallCondIdx >= 0 && healthIdx < 0 && structureIdx < 0 && formIdx < 0) {
+      // Single overall grade only: put it in Health, leave Structure / Form empty.
+      const overall = cellValue(row, overallCondIdx);
+      if (normalizeConditionGrade(overall)) conditionRaw = overall;
     }
     if (conditionRaw) rec.condition = formatCondition(conditionRaw);
+
+    // DBH1..DBH5 stems (0 / blank = no stem). Aggregated DBH stays the displayed DBH.
+    if (stemIdxs.some(j => j >= 0)) {
+      const stems = [];
+      stemIdxs.forEach(j => {
+        if (j < 0) return;
+        const raw = tidyImportedNumber(cellValue(row, j));
+        if (parseStemNumber(raw) != null) stems.push(raw);
+      });
+      if (stems.length >= 2) {
+        rec.dbhStems = stems;
+        if (!rec.dbh || importedNumberValue(rec.dbh) === 0) rec.dbh = equivalentDbh(stems);
+      } else if (stems.length === 1 && (!rec.dbh || importedNumberValue(rec.dbh) === 0)) {
+        rec.dbh = stems[0];
+      }
+    }
 
     if (doneIdx >= 0) {
       const raw = cellValue(row, doneIdx).toLowerCase();
@@ -5940,6 +6043,10 @@ function mapImportedRows(table) {
     if (removedIdx >= 0) {
       const raw = cellValue(row, removedIdx).toLowerCase();
       rec.removed = ["y", "yes", "true", "1", "removed", "remove", "移除", "已移除", "✓", "✔"].includes(raw);
+    }
+    if (!rec.removed && notInspectedIdx >= 0) {
+      const raw = cellValue(row, notInspectedIdx).toLowerCase();
+      if (raw === "removed" || raw === "remove" || raw === "已移除" || raw === "移除") rec.removed = true;
     }
     if (orangeIdx >= 0) {
       const raw = cellValue(row, orangeIdx).toLowerCase();
@@ -5958,6 +6065,17 @@ function mapImportedRows(table) {
     } else if (recommendationNewIdx < 0 && rec.recommendation) {
       rec.recommendationOld = rec.recommendation;
       rec.recommendation = "";
+    }
+    if (!String(rec.recommendationOld || "").trim() && !String(rec.recommendation || "").trim()
+        && recommendationOldIdx < 0 && recommendationNewIdx < 0 && recommendationPlainIdx < 0
+        && (remedialIdx >= 0 || remedialOthersIdx >= 0)) {
+      // FormOne "Remedial Action" / "Remedial Action (Others)" is legacy recommendation.
+      const action = remedialIdx >= 0 ? cellValue(row, remedialIdx) : "";
+      const others = remedialOthersIdx >= 0 ? cellValue(row, remedialOthersIdx) : "";
+      let combined = "";
+      if (action && others) combined = /^others$/i.test(action) ? others : (action === others ? action : action + "：" + others);
+      else combined = action || others;
+      rec.recommendationOld = combined;
     }
     if (isFilled(rec)) out.push(rec);
   }
