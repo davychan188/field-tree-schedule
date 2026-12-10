@@ -1491,6 +1491,7 @@
     <button type="button" data-pagesize="20" title="每頁 20 棵">20</button>
     <button type="button" data-pagesize="30" title="每頁 30 棵">30</button>
     <button type="button" data-pagesize="50" title="每頁 50 棵">50</button>
+    <button type="button" data-pagesize="100" title="每頁 100 棵">100</button>
   </div>
   <label class="lock-toggle" for="darkModeChk" title="切換深色模式">
     <input type="checkbox" id="darkModeChk">
@@ -1727,9 +1728,9 @@
 <datalist id="recList"></datalist>
 <script>
 const STORAGE_KEY = "field-tree-schedule-v1";
-const PAGE_SIZE_OPTIONS = [10, 20, 30, 50];
+const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
 const SAVE_REMIND_MS = 45 * 60 * 1000;
-const APP_VER = "82";
+const APP_VER = "83";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
