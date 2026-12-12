@@ -488,6 +488,7 @@
   }
   .defect-list button:last-child { border-bottom: 0; }
   .defect-list button.on { background: var(--green-soft); font-weight: 600; }
+  .defect-list button.custom-add { font-weight: 600; color: var(--green, #1f7a4d); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; margin: 0 0 8px; }
   .chips:empty { display: none; margin: 0; }
   .chip {
@@ -1678,7 +1679,7 @@
         <button type="button" class="secondary part-cancel" id="defectPartCancel">取消</button>
       </div>
     </div>
-    <div class="field field-hw"><div class="field-hw-row"><input id="defectFilter" type="search" placeholder="搜尋其他備註"><button type="button" class="secondary hw-open-btn" id="defectHw" title="用手寫輸入搜尋">手寫</button></div></div>
+    <div class="field field-hw"><div class="field-hw-row"><input id="defectFilter" type="search" placeholder="搜尋其他備註，或直接輸入"><button type="button" class="secondary hw-open-btn" id="defectHw" title="用手寫輸入搜尋">手寫</button></div></div>
     <div class="chips" id="defectChips"></div>
     <div class="defect-list" id="defectChoices"></div>
     <div class="modal-actions">
@@ -1730,7 +1731,7 @@
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
 const SAVE_REMIND_MS = 45 * 60 * 1000;
-const APP_VER = "83";
+const APP_VER = "84";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -6322,6 +6323,19 @@ function returnToRemarkGrid(input, selected) {
   const dlg = document.getElementById("defectDlg");
   if (dlg) dlg.scrollTop = 0;
 }
+function addCustomRemarkText(input) {
+  const filter = document.getElementById("defectFilter");
+  const typed = filter ? filter.value.trim() : "";
+  if (!typed) return;
+  const field = input || currentDefectField();
+  const selected = new Set(parseDefects(field ? field.value : ""));
+  parseDefects(typed).forEach(part => {
+    const next = applyRemarkMod(part);
+    const dup = [...selected].some(x => x.toLowerCase() === next.toLowerCase());
+    if (!dup) selected.add(next);
+  });
+  returnToRemarkGrid(field, selected);
+}
 function bindSearchRemarkPick(el, fn) {
   let handled = false;
   el.addEventListener("pointerdown", ev => {
@@ -6592,6 +6606,19 @@ function renderDefectPicker() {
   box.replaceChildren();
   if (q) {
     const hits = DEFECTS.filter(d => d.toLowerCase().includes(q));
+    const typed = document.getElementById("defectFilter").value.trim();
+    const exact = DEFECTS.some(d => d.toLowerCase() === q) || hits.some(d => d.toLowerCase() === q);
+    if (typed && !exact) {
+      const add = document.createElement("button");
+      add.type = "button";
+      add.className = "custom-add";
+      const shown = applyRemarkMod(typed);
+      add.textContent = "加入「" + shown + "」";
+      add.title = "將輸入的文字加入備註";
+      if ([...selected].some(x => x.toLowerCase() === shown.toLowerCase())) add.classList.add("on");
+      bindSearchRemarkPick(add, () => addCustomRemarkText(input));
+      box.appendChild(add);
+    }
     if (!hits.length) {
       const empty = document.createElement("button");
       empty.type = "button";
@@ -6869,7 +6896,19 @@ document.getElementById("conditionClear").addEventListener("click", ev => {
   clearConditionPad();
 });
 document.getElementById("defectFilter").addEventListener("input", renderDefectPicker);
+document.getElementById("defectFilter").addEventListener("keydown", ev => {
+  if (ev.key !== "Enter") return;
+  const typed = ev.target.value.trim();
+  if (!typed) return;
+  ev.preventDefault();
+  addCustomRemarkText(currentDefectField());
+});
 bindOverlayDismiss(document.getElementById("defectDone"), () => {
+  const filter = document.getElementById("defectFilter");
+  const typed = filter ? filter.value.trim() : "";
+  if (typed && !DEFECTS.some(d => d.toLowerCase().includes(typed.toLowerCase()))) {
+    addCustomRemarkText(currentDefectField());
+  }
   const dlg = document.getElementById("defectDlg");
   if (dlg && dlg.open) dlg.close();
   endUndoCoalesce();
