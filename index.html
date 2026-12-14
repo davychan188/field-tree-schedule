@@ -462,6 +462,25 @@
     word-break: break-word;
   }
   table.sheet tbody tr.removed td .remarks-old { color: #c62828; }
+  table.sheet td.def-cell.has-old-recommendation button.pick {
+    top: auto;
+    bottom: 6px;
+    transform: none;
+  }
+  table.sheet td.cell-changed {
+    background: #fff59d !important;
+  }
+  table.sheet td.cell-changed input,
+  table.sheet td.cell-changed textarea {
+    background: transparent;
+  }
+  table.sheet td.num.cell-changed {
+    background: #fff59d !important;
+    color: #5c4a00;
+  }
+  table.sheet td.num.done.cell-changed {
+    background: #f0c840 !important;
+  }
   .defect-old {
     margin: 0 0 12px;
     padding: 10px 10px 8px;
@@ -1397,6 +1416,16 @@
   html.theme-dark table.sheet td.h-orange input { color: #1a1000; }
   html.theme-dark .remarks-old,
   html.theme-dark table.sheet tbody tr.removed td .remarks-old { color: #ff8a80; }
+  html.theme-dark table.sheet td.cell-changed {
+    background: #5c5420 !important;
+  }
+  html.theme-dark table.sheet td.num.cell-changed {
+    background: #6a6028 !important;
+    color: #ffe082;
+  }
+  html.theme-dark table.sheet td.num.done.cell-changed {
+    background: #8a7a30 !important;
+  }
   html.theme-dark .defect-old { background: #3a2222; border-color: #7a4545; }
   html.theme-dark .defect-old .lab,
   html.theme-dark .defect-old-text { color: #ff8a80; }
@@ -1764,7 +1793,7 @@
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
 const SAVE_REMIND_MS = 45 * 60 * 1000;
-const APP_VER = "86";
+const APP_VER = "87";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -1948,7 +1977,124 @@ function hasOldRemarks(row) {
 function hasOldRecommendation(row) {
   return !!(row && String(row.recommendationOld || "").trim());
 }
+function normCmpText(v) {
+  return String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+}
+function cloneDbhStems(stems) {
+  return Array.isArray(stems) ? stems.map(s => String(s == null ? "" : s)) : null;
+}
+function snapshotImportBaseline(row) {
+  if (!row) return null;
+  return {
+    treeNo: String(row.treeNo == null ? "" : row.treeNo),
+    species: String(row.species == null ? "" : row.species),
+    dbh: String(row.dbh == null ? "" : row.dbh),
+    h: String(row.h == null ? "" : row.h),
+    s: String(row.s == null ? "" : row.s),
+    condition: String(row.condition == null ? "" : row.condition),
+    remarksOld: String(row.remarksOld == null ? "" : row.remarksOld),
+    remarks: String(row.remarks == null ? "" : row.remarks),
+    recommendationOld: String(row.recommendationOld == null ? "" : row.recommendationOld),
+    recommendation: String(row.recommendation == null ? "" : row.recommendation),
+    dbhStems: cloneDbhStems(row.dbhStems),
+    done: !!row.done,
+    removed: !!row.removed,
+    orange: !!row.orange
+  };
+}
+function remarksComboText(oldText, newText) {
+  return normCmpText(oldText) + "\n" + normCmpText(newText);
+}
+function formatPairDisp(oldText, newText) {
+  const o = normCmpText(oldText);
+  const n = normCmpText(newText);
+  return "舊「" + (o || "（空）") + "」新「" + (n || "（空）") + "」";
+}
+function formatChangeValue(key, baseOrRow, isBaseline) {
+  if (key === "species") {
+    const raw = baseOrRow && baseOrRow.species;
+    const shown = speciesDisplay(raw);
+    return normCmpText(shown || raw) || "（空）";
+  }
+  if (key === "condition") {
+    const raw = baseOrRow && baseOrRow.condition;
+    return normCmpText(formatCondition(raw)) || "（空）";
+  }
+  if (key === "dbh") {
+    const dbh = normCmpText(baseOrRow && baseOrRow.dbh);
+    const stems = cloneDbhStems(baseOrRow && baseOrRow.dbhStems) || [];
+    if (stems.length >= 2) return (dbh || "（空）") + "（" + stems.join("+") + "）";
+    return dbh || "（空）";
+  }
+  if (key === "done" || key === "removed" || key === "orange") {
+    return baseOrRow && baseOrRow[key] ? "Y" : "（空）";
+  }
+  if (key === "remarks") {
+    return formatPairDisp(baseOrRow && baseOrRow.remarksOld, baseOrRow && baseOrRow.remarks);
+  }
+  if (key === "recommendation") {
+    return formatPairDisp(baseOrRow && baseOrRow.recommendationOld, baseOrRow && baseOrRow.recommendation);
+  }
+  const v = normCmpText(baseOrRow && baseOrRow[key]);
+  return v || "（空）";
+}
+function dbhComparable(rowLike) {
+  const stems = cloneDbhStems(rowLike && rowLike.dbhStems);
+  return normCmpText(rowLike && rowLike.dbh) + "\0" + JSON.stringify(stems);
+}
+function isFieldChanged(row, key) {
+  if (!row || !row.importBaseline) return false;
+  const b = row.importBaseline;
+  if (key === "remarks") {
+    return remarksComboText(row.remarksOld, row.remarks) !== remarksComboText(b.remarksOld, b.remarks);
+  }
+  if (key === "recommendation") {
+    return remarksComboText(row.recommendationOld, row.recommendation) !== remarksComboText(b.recommendationOld, b.recommendation);
+  }
+  if (key === "dbh") {
+    return dbhComparable(row) !== dbhComparable(b);
+  }
+  if (key === "done" || key === "removed" || key === "orange") {
+    return !!row[key] !== !!b[key];
+  }
+  return normCmpText(row[key]) !== normCmpText(b[key]);
+}
+const CHANGE_FIELD_ORDER = [
+  "treeNo", "species", "dbh", "h", "s", "condition",
+  "remarks", "recommendation", "done", "removed", "orange"
+];
+const CHANGE_FIELD_LABELS = {
+  treeNo: "Tree No.",
+  species: "Species Name",
+  dbh: "DBH (mm)",
+  h: "H (m)",
+  s: "S (m)",
+  condition: "Condition",
+  remarks: "Remarks",
+  recommendation: "Recommendation",
+  done: "完成",
+  removed: "Removed",
+  orange: "Orange"
+};
+function listChangedFields(row) {
+  if (!row || !row.importBaseline) return [];
+  return CHANGE_FIELD_ORDER.filter(k => isFieldChanged(row, k));
+}
+function changeSummaryText(row) {
+  const keys = listChangedFields(row);
+  if (!keys.length) return "";
+  const b = row.importBaseline;
+  return keys.map(k => {
+    const label = CHANGE_FIELD_LABELS[k] || k;
+    return label + "：" + formatChangeValue(k, b, true) + " → " + formatChangeValue(k, row, false);
+  }).join("；");
+}
+function syncCellChangedClass(td, row, key) {
+  if (!td) return;
+  td.classList.toggle("cell-changed", isFieldChanged(row, key));
+}
 function mergeRemarks(oldText, newText) {
+
   const neu = parseDefects(newText);
   const neuBases = new Set(neu.map(remarkBaseName));
   const keptOld = parseDefects(oldText).filter(d => !neuBases.has(remarkBaseName(d)));
@@ -2888,6 +3034,7 @@ function render() {
         toggleRowDone(row);
       }
     });
+    syncCellChangedClass(num, row, "done");
     tr.appendChild(num);
     COLS.forEach(c => {
       const td = document.createElement("td");
@@ -2895,6 +3042,7 @@ function render() {
       if (c.key === "h" && row.orange) td.className = ((td.className || "") + " h-orange").trim();
       if (c.key === "remarks" || c.key === "recommendation") td.className = "def-cell";
       if (c.key === "remarks" && hasOldRemarks(row)) td.classList.add("has-old-remarks");
+      if (c.key === "recommendation" && hasOldRecommendation(row)) td.classList.add("has-old-recommendation");
       if (c.key === "species") td.className = ((td.className || "") + " has-pick").trim();
       const input = document.createElement(c.key === "remarks" ? "textarea" : "input");
       input.value = c.key === "species" ? speciesDisplay(row.species) : (c.key === "condition" ? formatCondition(row[c.key]) : (row[c.key] || ""));
@@ -2947,6 +3095,7 @@ function render() {
         if (c.key === "remarks") autosizeRemarks(ev.target);
         save();
         updateCountAndLists();
+        syncCellChangedClass(td, row, c.key);
       });
       input.addEventListener("focus", ev => {
         if (isRowLocked(row)) {
@@ -2967,7 +3116,17 @@ function render() {
         oldWrap.appendChild(oldTxt);
         td.appendChild(oldWrap);
       }
+      if (c.key === "recommendation" && hasOldRecommendation(row)) {
+        const oldWrap = document.createElement("div");
+        oldWrap.className = "remarks-old-wrap";
+        const oldTxt = document.createElement("div");
+        oldTxt.className = "remarks-old";
+        oldTxt.textContent = row.recommendationOld;
+        oldWrap.appendChild(oldTxt);
+        td.appendChild(oldWrap);
+      }
       td.appendChild(input);
+      syncCellChangedClass(td, row, c.key);
       if (c.key === "dbh") {
         const stems = dbhStemsFromRow(row);
         if (stems.length >= 2) {
@@ -3660,6 +3819,7 @@ function applyLiveDbhToRow() {
     save();
     updateCountAndLists();
   }
+  if (input && input.closest) syncCellChangedClass(input.closest("td"), row, "dbh");
   renderDbhExtra();
 }
 function commitDbhEdit(st) {
@@ -3679,6 +3839,7 @@ function commitDbhEdit(st) {
   if (row) {
     applyDbhStemsToRow(row, stems, "");
     if (input) input.value = row.dbh || "";
+    if (input && input.closest) syncCellChangedClass(input.closest("td"), row, "dbh");
     const orig = normalizeDbhStemsList(st.originalStems && st.originalStems.length ? st.originalStems : (st.original ? [st.original] : []));
     if (stems.length && stems.join("|") !== orig.join("|")) rememberDbhRecent(stems);
     save();
@@ -5582,9 +5743,40 @@ function buildSheetXml(rows) {
     "Health", "Structure", "Form",
     "Remarks (舊)", "Remarks (新)",
     "Recommendation (舊)", "Recommendation (新)",
-    "完成", "Removed", "Orange"
+    "完成", "Removed", "Orange",
+    "改動"
   ];
   const numericCols = { 2: 1, 3: 1, 4: 1 };
+  const colChangeKey = {
+    0: "treeNo",
+    1: "species",
+    2: "dbh",
+    3: "h",
+    4: "s",
+    12: "done",
+    13: "removed",
+    14: "orange"
+  };
+  function exportColChanged(row, colIdx) {
+    if (!row || !row.importBaseline) return false;
+    const b = row.importBaseline;
+    if (colIdx === 5 || colIdx === 6 || colIdx === 7) {
+      return isFieldChanged(row, "condition");
+    }
+    if (colIdx === 8 || colIdx === 9) {
+      if (!isFieldChanged(row, "remarks")) return false;
+      if (colIdx === 8) return normCmpText(row.remarksOld) !== normCmpText(b.remarksOld);
+      return normCmpText(row.remarks) !== normCmpText(b.remarks);
+    }
+    if (colIdx === 10 || colIdx === 11) {
+      if (!isFieldChanged(row, "recommendation")) return false;
+      if (colIdx === 10) return normCmpText(row.recommendationOld) !== normCmpText(b.recommendationOld);
+      return normCmpText(row.recommendation) !== normCmpText(b.recommendation);
+    }
+    const key = colChangeKey[colIdx];
+    if (!key) return false;
+    return isFieldChanged(row, key);
+  }
   let out = [];
   out.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>');
   out.push('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">');
@@ -5602,6 +5794,7 @@ function buildSheetXml(rows) {
   out.push('<col min="9" max="10" width="22" customWidth="1"/>');
   out.push('<col min="11" max="12" width="22" customWidth="1"/>');
   out.push('<col min="13" max="15" width="10" customWidth="1"/>');
+  out.push('<col min="16" max="16" width="42" customWidth="1"/>');
   out.push('</cols><sheetData>');
   out.push('<row r="1"><c r="A1" t="inlineStr" s="1"><is><t>Tree Assessment Schedule</t></is></c></row>');
   let h = '<row r="2">';
@@ -5613,6 +5806,7 @@ function buildSheetXml(rows) {
   rows.forEach((row, idx) => {
     const r = idx + 3;
     const cond = conditionPartsForExport(row);
+    const changeText = changeSummaryText(row);
     const values = [
       String(row.treeNo == null ? "" : row.treeNo).trim(),
       speciesDisplay(row.species),
@@ -5628,16 +5822,25 @@ function buildSheetXml(rows) {
       String(row.recommendation == null ? "" : row.recommendation).trim(),
       row.done ? "Y" : "",
       row.removed ? "Y" : "",
-      row.orange ? "Y" : ""
+      row.orange ? "Y" : "",
+      changeText
     ];
     let line = '<row r="' + r + '">';
     values.forEach((val, i) => {
-      if (val === "") return;
+      const changed = (i === 15) ? !!val : exportColChanged(row, i);
+      const baseStyle = changed ? "4" : "3";
+      const numStyle = changed ? "5" : "3";
+      if (val === "") {
+        if (changed) {
+          line += '<c r="' + colLetter(i) + r + '" s="' + baseStyle + '"/>';
+        }
+        return;
+      }
       const ref = colLetter(i) + r;
       if (numericCols[i] && isNumeric(val)) {
-        line += '<c r="' + ref + '" s="3"><v>' + val + '</v></c>';
+        line += '<c r="' + ref + '" s="' + numStyle + '"><v>' + val + '</v></c>';
       } else {
-        line += '<c r="' + ref + '" t="inlineStr" s="3"><is><t>' + xmlEscape(val) + '</t></is></c>';
+        line += '<c r="' + ref + '" t="inlineStr" s="' + baseStyle + '"><is><t>' + xmlEscape(val) + '</t></is></c>';
       }
     });
     line += '</row>';
@@ -5649,7 +5852,6 @@ function buildSheetXml(rows) {
   out.push('</worksheet>');
   return out.join("");
 }
-
 const CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
 <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
@@ -5678,20 +5880,23 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <font><sz val="12"/><name val="新細明體"/></font>
 <font><b/><sz val="12"/><name val="新細明體"/></font>
 </fonts>
-<fills count="2">
+<fills count="3">
 <fill><patternFill patternType="none"/></fill>
 <fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/></patternFill></fill>
 </fills>
 <borders count="2">
 <border/>
 <border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border>
 </borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="4">
+<cellXfs count="6">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="2" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="2" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -6309,6 +6514,9 @@ function applyImport(mode) {
   if (!rows.length) return;
   pushUndo("import");
   endUndoCoalesce();
+  rows.forEach(row => {
+    row.importBaseline = snapshotImportBaseline(row);
+  });
   if (mode === "replace") state.rows = rows;
   else {
     const onlyBlank = state.rows.every(r => !isFilled(r));
@@ -6841,6 +7049,7 @@ function applyRecText(text, opts) {
       row.recommendation = value;
       save();
       updateCountAndLists();
+      render();
     }
   }
   if (!opts || !opts.skipRender) renderRecPicker();
