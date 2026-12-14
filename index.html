@@ -122,6 +122,22 @@
     border-color: #e0b4b4;
   }
   .view-filter { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .menu-pick { position: relative; }
+  .menu-pop {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 40;
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid #9cb8a8;
+    border-radius: 10px;
+    box-shadow: 0 8px 22px rgba(0,0,0,.14);
+  }
+  .menu-pop[hidden] { display: none; }
+  html.theme-dark .menu-pop { background: #24302a; border-color: #4a5c52; }
   .view-filter .lab { font-size: 13px; font-weight: 700; color: var(--green-dark); }
   .view-filter button {
     min-height: 40px; padding: 6px 10px; font-weight: 700;
@@ -133,6 +149,7 @@
     border-color: #e0b4b4;
   }
   #remarksOldBar button:disabled { opacity: 0.45; }
+  .lock-toggle[hidden] { display: none !important; }
   .lock-toggle {
     display: inline-flex;
     align-items: center;
@@ -755,6 +772,7 @@
     max-height: min(calc(var(--vv-h, 100svh) - 16px), 920px);
   }
   .modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  #exportSaveLink { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box; }
   #file { display: none; }
   #numpad {
     display: none;
@@ -1481,25 +1499,28 @@
     <input type="checkbox" id="lockCompletedChk" checked>
     <span>鎖定已完成</span>
   </label>
-  <div class="view-filter" id="layoutModeBar" role="group" aria-label="版面">
-    <span class="lab">版面</span>
-    <button type="button" data-layout="auto" title="按螢幕自動用平板或手機版面">自動</button>
-    <button type="button" data-layout="tablet" title="用而家嘅平板版面">平板</button>
-    <button type="button" data-layout="phone" title="用較細、睇得晒九宮格嘅手機版面">手機</button>
+  <div class="view-filter menu-pick" id="layoutModeBar">
+    <button type="button" class="menu-pick-btn" id="layoutModeBtn" aria-haspopup="true" aria-expanded="false" aria-label="版面">版面：平板</button>
+    <div class="menu-pop" id="layoutModeMenu" hidden role="group" aria-label="版面">
+      <button type="button" data-layout="tablet" title="用平板版面">平板</button>
+      <button type="button" data-layout="phone" title="用較細、睇得晒九宮格嘅手機版面">手機</button>
+    </div>
   </div>
-  <div class="view-filter" id="pageSizeBar" role="group" aria-label="每頁數量">
-    <span class="lab">每頁</span>
-    <button type="button" data-pagesize="10" title="每頁 10 棵">10</button>
-    <button type="button" data-pagesize="20" title="每頁 20 棵">20</button>
-    <button type="button" data-pagesize="30" title="每頁 30 棵">30</button>
-    <button type="button" data-pagesize="50" title="每頁 50 棵">50</button>
-    <button type="button" data-pagesize="100" title="每頁 100 棵">100</button>
+  <div class="view-filter menu-pick" id="pageSizeBar">
+    <button type="button" class="menu-pick-btn" id="pageSizeBtn" aria-haspopup="true" aria-expanded="false" aria-label="每頁數量">每頁 100</button>
+    <div class="menu-pop" id="pageSizeMenu" hidden role="group" aria-label="每頁數量">
+      <button type="button" data-pagesize="10" title="每頁 10 棵">10</button>
+      <button type="button" data-pagesize="20" title="每頁 20 棵">20</button>
+      <button type="button" data-pagesize="30" title="每頁 30 棵">30</button>
+      <button type="button" data-pagesize="50" title="每頁 50 棵">50</button>
+      <button type="button" data-pagesize="100" title="每頁 100 棵">100</button>
+    </div>
   </div>
   <label class="lock-toggle" for="darkModeChk" title="切換深色模式">
     <input type="checkbox" id="darkModeChk">
     <span>深色模式</span>
   </label>
-  <label class="lock-toggle" for="saveRemindChk" title="每 45 分鐘提示匯出 Excel 備份（資料已自動儲存喺本機）">
+  <label class="lock-toggle" for="saveRemindChk" hidden title="每 45 分鐘提示匯出 Excel 備份（資料已自動儲存喺本機）">
     <input type="checkbox" id="saveRemindChk" checked>
     <span>45 分鐘備份提示</span>
   </label>
@@ -1636,6 +1657,17 @@
     </div>
   </div>
 </dialog>
+<dialog class="modal" id="exportDlg">
+  <div class="modal-body">
+    <h3 id="exportDlgTitle">匯出 Excel</h3>
+    <p id="exportDlgMsg">檔案已準備好。請撳「下載」，或者用「分享／儲存」存到「檔案」。</p>
+    <div class="modal-actions">
+      <button type="button" class="secondary" id="exportCloseBtn">關閉</button>
+      <button type="button" class="secondary" id="exportShareBtn">分享／儲存</button>
+      <a class="btn" id="exportSaveLink" download>下載</a>
+    </div>
+  </div>
+</dialog>
 <dialog class="modal" id="importDlg">
   <div class="modal-body">
     <h3>匯入資料</h3>
@@ -1732,7 +1764,7 @@
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
 const SAVE_REMIND_MS = 45 * 60 * 1000;
-const APP_VER = "85";
+const APP_VER = "86";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -1900,7 +1932,7 @@ const RECOMMENDATIONS = ["Crown cleaning","Crown reduction","Crown thinning","Cr
 const DEFECTS = ["Abnormal bark crack on branch", "Abnormal bark crack on crown", "Abnormal bark crack on trunk", "Abnormal bark crack on trunk base", "Abnormal leaf size", "Asymmetric crown", "Bee hive", "Bending", "Bird nest", "Borer Frass", "Borer holes", "Branch topped", "Broken branch", "Broken branches", "Broken crown", "Broken leader", "Broken trunk", "Broken trunk base", "Bulge", "Burls", "Canker", "Cavity", "Cavity on branch", "Cavity on crown", "Cavity on roots", "Cavity on trunk", "Cavity on trunk base", "Chlorotic leaves", "Climbers", "Collapsed", "Co-dominant branches", "Co-dominant branches with included bark", "Co-dominant trunks", "Co-dominant trunks with included bark", "Conflict with building", "Conflict with traffic", "Crack", "Crack on branch", "Crack on root", "Crooks", "Crossing branches", "Crossing trunks", "Crown", "Crown growth suppressed by adjacent trees", "Dead branch", "Dead branch_close up", "Dead branches", "Dead crown", "Dead frond", "Dead fronds", "Dead stub", "Dead surface root", "Dead tree", "Dead trunk", "Dead trunk base", "Dead twigs", "Dead wood on branch", "Dead wood on crown", "Dead wood on trunk", "Dead wood on trunk base", "Debris", "Decay on branch", "Decay on roots", "Decay on trunk", "Decaying branch", "Decaying trunk", "Decaying trunk base", "Dehydrated trunk", "Dieback", "Drainage channel embankment", "Drooping branches", "Epicormics", "Epiphytic plant", "Exposed dead wood", "Exposed dead wood on branch", "Exposed dead wood on crown", "Exposed dead wood on trunk", "Exposed dead wood on trunk base", "Exposed root", "Fissures on branches", "Fungal fruiting bodies on branch", "Fungal fruiting bodies on root", "Fungal fruiting bodies on trunk", "Fungal fruiting bodies on trunk base", "Fungal fruiting body on branch", "Fungal fruiting body on root", "Fungal fruiting body on trunk", "Fungal fruiting body on trunk base", "Fungi", "Gall", "Galls", "Girdling root", "Girdling roots", "Hanger", "Heavy lateral branch", "Imbalanced crown", "In conflict building", "In conflict fencing", "In conflict hoarding", "In conflict the building", "In conflict the building on crown", "In conflict the building on trunk", "In conflict the fencing", "In conflict the fencing on crown", "In conflict the fencing on trunk", "In conflict the hoarding", "In conflict the hoarding on crown", "In conflict the hoarding on trunk", "In conflict the wall", "In conflict the wall on crown", "In conflict the wall on trunk", "In conflict wall", "In conflict with the hoarding", "Included bark", "Included bark with response growth", "Leaning", "Leaning due to phototropism", "Leaning with self-correction", "Leaning with staking", "Leaning without root-plate movement", "Lion's tailing", "Low live crown ratio", "Main trunk broken", "Mechanical injury", "Minor dead branch", "Minor dieback", "Minor sap flow", "Missing leader", "Multiple trunks", "Narrowing trunk", "No hollow detected", "No visible root flare", "Old termite track", "On slope", "Overextended branch", "Overgrown", "Parasitic plant", "Penciling", "Poor health", "Poor taper", "Previous root-plate movement", "Pruning wound on branch", "Pruning wound on trunk", "Reduced crown", "Removed", "Restricted root debris", "Restricted root growth", "Restricted root hoarding", "Root", "Root plate movement", "Sap flow", "Seasonal defoliation", "Severely sparse foliage", "Shore", "Sign of borer", "Sign of pest", "Sign of pest infestation", "Sign of Phauda flammans infestation", "Slightly leaning", "Small crown size", "Soil erosion", "Sparse foliage", "Spiral grain", "Split", "Split on branch", "Split on root", "Stump", "Strangled by ficus seedling", "Sunscald", "Suppressed by adjacent trees", "Suspected BRRD", "Suspected hollow by sounding test", "Swelling", "Tag", "Tearing wound", "Termite mud tubes", "Termite track", "Termite track with live termite", "Topped", "Tree is located proximity to the building", "Tree is located proximity to the fencing", "Tree is located proximity to the hoarding", "Tree is located proximity to the hoarding/building", "Tree is located proximity to the wall", "Tree located at drainage channel embankment", "Tree located near hoarding", "Trunk", "Trunk base", "Trunk conflict with railing", "Uprooted", "V-shaped crotch with included bark", "Whole view", "Wilted apical bud", "Wilted crown", "Wilting", "Wilting fronds", "Within construction site", "Wound on branch", "Wound on crown", "Wound on lower trunk", "Wound on roots", "Wound on trunk", "Wound on trunk base", "Wound on trunk union", "Wound sealed by concrete"];
 
 const SPECIES = [{"sci":"Neodypsis decaryi","zh":["三角葵"]},{"sci":"Callistemon viminalis","zh":["串錢柳"]},{"sci":"Yulania × soulangeana","zh":["二喬木蘭"]},{"sci":"Litsea monopetala","zh":["假柿樹"]},{"sci":"Archontophoenix alexandrae","zh":["假檳榔"]},{"sci":"Ficus rumphii","zh":["假菩提樹","心葉榕"]},{"sci":"Sterculia lanceolata","zh":["假蘋婆"]},{"sci":"Platycladus orientalis","zh":["側柏"]},{"sci":"Schefflera actinophylla","zh":["傘樹"]},{"sci":"Alangium chinense","zh":["八角楓"]},{"sci":"Erythrina variegata","zh":["刺桐"]},{"sci":"Phoenix loureiroi","zh":["刺葵"]},{"sci":"Dalbergia assamica","zh":["南嶺黃檀"]},{"sci":"Choerospondias axillaris","zh":["南酸棗"]},{"sci":"Ficus elastica","zh":["印度橡樹"]},{"sci":"Acacia confusa","zh":["台灣相思"]},{"sci":"Michelia figo","zh":["含笑"]},{"sci":"Ravenea rivularis","zh":["國王椰子"]},{"sci":"Juniperus chinensis","zh":["圓柏"]},{"sci":"Aquilaria sinensis","zh":["土沉香"]},{"sci":"Bridelia tomentosa","zh":["土蜜樹"]},{"sci":"Salix babylonica","zh":["垂柳"]},{"sci":"Ficus benjamina","zh":["垂葉榕"]},{"sci":"Roystonea regia","zh":["大王椰子","王棕"]},{"sci":"Lagerstroemia speciosa","zh":["大花紫薇"]},{"sci":"Albizia lebbeck","zh":["大葉合歡"]},{"sci":"Eucalyptus robusta","zh":["大葉桉"]},{"sci":"Ficus virens var. sublanceolata","zh":["大葉榕"]},{"sci":"Acacia mangium","zh":["大葉相思"]},{"sci":"Nerium oleander","zh":["夾竹桃"]},{"sci":"Bauhinia variegata","zh":["宮粉羊蹄甲"]},{"sci":"Ficus hispida","zh":["對葉榕"]},{"sci":"Terminalia mantaly","zh":["小葉欖仁"]},{"sci":"Eucalyptus urophylla","zh":["尾葉桉"]},{"sci":"Ligustrum sinense","zh":["山指甲"]},{"sci":"Ligustrum lucidum","zh":["女貞","大葉女貞"]},{"sci":"Elaeocarpus sylvestris","zh":["山杜英"]},{"sci":"Syzygium levinei","zh":["山蒲桃"]},{"sci":"Spondias lakonensis","zh":["嶺南酸棗"]},{"sci":"Ailanthus fordii","zh":["常綠臭椿","福氏臭椿"]},{"sci":"Dypsis lutescens","zh":["散尾葵"]},{"sci":"Ficus tinctoria subsp. gibbosa","zh":["斜葉榕"]},{"sci":"Ravenala madagascariensis","zh":["旅人蕉"]},{"sci":"Phoenix roebelenii","zh":["日本葵","軟葉刺葵"]},{"sci":"Bombax ceiba","zh":["木棉"]},{"sci":"Vernicia montana","zh":["木油樹"]},{"sci":"Carica papaya","zh":["木瓜"]},{"sci":"Schima superba","zh":["木荷"]},{"sci":"Casuarina equisetifolia","zh":["木麻黃"]},{"sci":"Celtis sinensis","zh":["朴","朴樹"]},{"sci":"Mangifera indica","zh":["杧果"],"aliases":["芒果","mango"]},{"sci":"Eriobotrya japonica","zh":["枇杷"]},{"sci":"Citrus maxima","zh":["柚"]},{"sci":"Eucalyptus saligna","zh":["柳葉桉"]},{"sci":"Prunus persica","zh":["桃"]},{"sci":"Eucalyptus spp.","zh":["桉屬"]},{"sci":"Morus alba","zh":["桑"]},{"sci":"Reevesia thyrsoidea","zh":["梭羅樹"]},{"sci":"Hyophorbe verschaffeltii","zh":["棍棒椰子"]},{"sci":"Trachycarpus fortunei","zh":["棕櫚"]},{"sci":"Averrhoa carambola","zh":["楊桃"]},{"sci":"Liquidambar formosana","zh":["楓香"]},{"sci":"Brachychiton acerifolius","zh":["槭葉蘋婆"]},{"sci":"Michelia chapensis","zh":["樂昌含笑"]},{"sci":"Cinnamomum camphora","zh":["樟","樟樹"]},{"sci":"Crateva unilocularis","zh":["樹頭菜","魚木"]},{"sci":"Olea europaea","zh":["橄欖"]},{"sci":"Areca catechu","zh":["檳榔"]},{"sci":"Eucalyptus citriodora","zh":["檸檬桉"],"aliases":["Corymbia citriodora"]},{"sci":"Terminalia catappa","zh":["欖仁","欖仁樹"]},{"sci":"Elaeocarpus rugosus","zh":["毛果杜英"]},{"sci":"Eucalyptus torelliana","zh":["毛葉桉"],"aliases":["Corymbia torelliana"]},{"sci":"Elaeocarpus hainanensis","zh":["水石榕"]},{"sci":"Cleistocalyx nervosum","zh":["水翁"]},{"sci":"Pongamia pinnata","zh":["水黃皮"]},{"sci":"Elaeis guineensis","zh":["油棕"]},{"sci":"Bauhinia × blakeana","zh":["洋紫荊"],"aliases":["洋紫荆","香港市花"]},{"sci":"Ormosia pinnata","zh":["海南紅豆"]},{"sci":"Syzygium cumini","zh":["海南蒲桃"]},{"sci":"Cerbera manghas","zh":["海芒果"]},{"sci":"Machilus spp.","zh":["潤楠屬"]},{"sci":"Litsea glutinosa","zh":["潺槁樹"]},{"sci":"Pinus elliottii","zh":["濕地松"]},{"sci":"Spathodea campanulata","zh":["火焰木"]},{"sci":"Sapium sebiferum","zh":["烏桕"]},{"sci":"Wodyetia bifurcata","zh":["狐尾椰子"]},{"sci":"Ficus pandurata","zh":["琴葉榕"]},{"sci":"Ficus annulata","zh":["環紋榕"]},{"sci":"Psidium guajava","zh":["番石榴"]},{"sci":"Araucaria heterophylla","zh":["異葉南洋杉"]},{"sci":"Araucaria columnaris","zh":["柱葉南洋杉"],"aliases":["小葉南洋杉"]},{"sci":"Melaleuca cajuputi","zh":["白千層"],"aliases":["Melaleuca cajuputi subsp. Cumingiana"]},{"sci":"Mallotus paniculatus","zh":["白楸"]},{"sci":"Bauhinia variegata var. candida","zh":["白花羊蹄甲"]},{"sci":"Michelia × alba","zh":["白蘭"],"aliases":["Magnolia x alba","Magnolia × alba"]},{"sci":"Syagrus romanzoffiana","zh":["皇后葵"]},{"sci":"Machilus breviflora","zh":["短序潤楠"]},{"sci":"Caryota mitis","zh":["短穗魚尾葵"]},{"sci":"Aleurites moluccana","zh":["石栗"],"aliases":["Aleurites moluccanus"]},{"sci":"Cordia dichotoma","zh":["破布木"]},{"sci":"Garcinia spicata","zh":["福木"]},{"sci":"Bischofia trifoliata","zh":["秋楓"]},{"sci":"Nageia nagi","zh":["竹柏"]},{"sci":"Ficus subpisocarpa","zh":["筆管榕"]},{"sci":"Alstonia scholaris","zh":["糖膠樹"]},{"sci":"Callistemon rigidus","zh":["紅千層"]},{"sci":"Artocarpus nitidus subsp. lingnanensis","zh":["紅桂木"]},{"sci":"Prunus mume cv. Alphandii","zh":["紅梅"]},{"sci":"Lophostemon confertus","zh":["紅膠木"]},{"sci":"Bauhinia purpurea","zh":["紅花羊蹄甲"]},{"sci":"Grevillea banksii","zh":["紅花銀樺"]},{"sci":"Tabebuia rosea","zh":["紅花風鈴木"]},{"sci":"Pterocarpus indicus","zh":["紫檀"]},{"sci":"Lagerstroemia indica","zh":["紫薇"]},{"sci":"Eucalyptus tereticornis","zh":["細葉桉"]},{"sci":"Ficus microcarpa","zh":["細葉榕"]},{"sci":"Chorisia speciosa","zh":["絲木棉"]},{"sci":"Thespesia populnea","zh":["繖楊"]},{"sci":"Podocarpus macrophyllus","zh":["羅漢松"]},{"sci":"Bauhinia spp.","zh":["羊蹄甲屬"]},{"sci":"Acacia auriculiformis","zh":["耳果相思"]},{"sci":"Ficus racemosa","zh":["聚果榕"]},{"sci":"Cassia fistula","zh":["臘腸樹","豬腸豆"]},{"sci":"Erythrina indica cv. Picta","zh":["花葉刺桐"]},{"sci":"Ficus elastica cv. Variegata","zh":["花葉印度橡樹"]},{"sci":"Ficus benjamina cv. Variegata","zh":["花葉垂榕"]},{"sci":"Melia azedarach","zh":["苦楝"]},{"sci":"Tetradium glabrifolium","zh":["楝葉吳茱萸"],"aliases":["Evodia glabrifolia"]},{"sci":"Litchi chinensis","zh":["荔枝"],"aliases":["荔支"]},{"sci":"Magnolia grandiflora","zh":["荷花玉蘭"]},{"sci":"Artocarpus heterophyllus","zh":["菠蘿蜜"]},{"sci":"Ficus religiosa","zh":["菩提樹"]},{"sci":"Machilus chinensis","zh":["華潤楠"]},{"sci":"Washingtonia robusta","zh":["華盛頓葵"]},{"sci":"Garcinia subelliptica","zh":["菲島福木"]},{"sci":"Taxodium distichum","zh":["落羽杉"]},{"sci":"Syzygium jambos","zh":["蒲桃"]},{"sci":"Livistona chinensis","zh":["蒲葵"]},{"sci":"Jacaranda mimosifolia","zh":["藍花楹"]},{"sci":"Cycas revoluta","zh":["蘇鐵"]},{"sci":"Sterculia nobilis","zh":["蘋婆"]},{"sci":"Cleidiocarpon cavaleriei","zh":["蝴蝶果"]},{"sci":"Macaranga tanarius","zh":["血桐"]},{"sci":"Castanopsis fissa","zh":["裂斗錐栗"]},{"sci":"Koelreuteria bipinnata","zh":["複羽葉欒樹"]},{"sci":"Hyophorbe lagenicaulis","zh":["酒瓶椰子"]},{"sci":"Beaucarnea recurvata","zh":["酒瓶蘭"]},{"sci":"Xanthostemon chrysanthus","zh":["金蒲桃"]},{"sci":"Crateva trifoliata","zh":["鈍葉魚木"]},{"sci":"Leucaena leucocephala","zh":["銀合歡"]},{"sci":"Aporusa dioica","zh":["銀柴"]},{"sci":"Grevillea robusta","zh":["銀樺"]},{"sci":"Phoenix sylvestris","zh":["銀海棗"]},{"sci":"Peltophorum tonkinense","zh":["銀珠"]},{"sci":"Terminalia mantaly cv. 'Tricolour'","zh":["錦葉欖仁"]},{"sci":"Ilex rotunda","zh":["鐵冬青"]},{"sci":"Senna siamea","zh":["鐵刀木"]},{"sci":"Polyalthia longifolia","zh":["長葉暗羅"]},{"sci":"Ficus longifolia","zh":["長葉榕"]},{"sci":"Hamelia patens","zh":["長隔木"]},{"sci":"Terminalia arjuna","zh":["阿江欖仁"]},{"sci":"Cinnamomum burmannii","zh":["陰香"]},{"sci":"Peltophorum pterocarpum","zh":["雙翼豆"]},{"sci":"Plumeria rubra","zh":["雞蛋花"]},{"sci":"Elaeocarpus yunnanensis","zh":["雲南杜英"]},{"sci":"Chamaecyparis pisifera cv. Squarrosa","zh":["雲松"]},{"sci":"Ficus variegata","zh":["青果榕"]},{"sci":"Khaya senegalensis","zh":["非洲桃花心木","非洲楝"]},{"sci":"Phyllanthus emblica","zh":["餘甘子"]},{"sci":"Toona sinensis","zh":["香椿"]},{"sci":"Pinus massoniana","zh":["馬尾松"]},{"sci":"Pachira aquatica","zh":["馬拉巴栗"]},{"sci":"Ficus altissima","zh":["高山榕"]},{"sci":"Caryota maxima","zh":["魚尾葵"]},{"sci":"Delonix regia","zh":["鳳凰木"]},{"sci":"Schefflera heptaphylla","zh":["鴨腳木"]},{"sci":"Artocarpus altilis","zh":["麵包樹"]},{"sci":"Chukrasia tabularis","zh":["麻楝"]},{"sci":"Senna surattensis","zh":["黃槐"]},{"sci":"Hibiscus tiliaceus","zh":["黃槿"]},{"sci":"Clausena lansium","zh":["黃皮"]},{"sci":"Erythrina indica var. picta","zh":["黃脈刺桐"]},{"sci":"Thevetia peruviana","zh":["黃花夾竹桃"]},{"sci":"Michelia champaca","zh":["黃蘭"],"aliases":["Magnolia champaca"]},{"sci":"Tabebuia chrysantha","zh":["黃鐘木"]},{"sci":"Juniperus chinensis var. kaizuka","zh":["龍柏"],"aliases":["Juniperus chinensis 'Kaizuca'","Juniperus chinensis 'Kaizuka'"]},{"sci":"Dimocarpus longan","zh":["龍眼"],"aliases":["龍眼樹"]}];
-const state = { job: "", rows: [], page: 0, treePrefix: "", filter: "all", pendingImport: null, defectTarget: null, recTarget: null, speciesTarget: null, conditionTarget: null, conditionFocusLock: false, numpadFocusLock: false, numTarget: null, activeRowId: null, workRowId: null, pendingUnlockId: null, pendingDeleteId: null, unlockCloseLock: false, measureStash: null, editStash: null, remarkMod: "", remarkMode: "A", lockCompleted: true, layoutMode: "auto", pageSize: 10, darkMode: false, saveRemindOn: true, lastChosenSpecies: "", ghostClickUntil: 0 };
+const state = { job: "", rows: [], page: 0, treePrefix: "", filter: "all", pendingImport: null, defectTarget: null, recTarget: null, speciesTarget: null, conditionTarget: null, conditionFocusLock: false, numpadFocusLock: false, numTarget: null, activeRowId: null, workRowId: null, pendingUnlockId: null, pendingDeleteId: null, unlockCloseLock: false, measureStash: null, editStash: null, remarkMod: "", remarkMode: "A", lockCompleted: true, layoutMode: "tablet", pageSize: 100, darkMode: false, saveRemindOn: true, lastChosenSpecies: "", ghostClickUntil: 0 };
 
 function emptyRow() {
   return { treeNo: "", species: "", h: "", s: "", dbh: "", condition: "", remarks: "", remarksOld: "", recommendation: "", recommendationOld: "", done: false, removed: false, orange: false };
@@ -2038,8 +2070,8 @@ function initLockCompletedToggle() {
 }
 function parseLayoutMode(v) {
   const s = String(v == null ? "" : v).trim().toLowerCase();
-  if (s === "phone" || s === "tablet") return s;
-  return "auto";
+  if (s === "phone") return "phone";
+  return "tablet";
 }
 function viewportIsPhone() {
   const vv = window.visualViewport;
@@ -2084,9 +2116,11 @@ function applyLayoutClass() {
 }
 function syncLayoutModeButtons() {
   const cur = parseLayoutMode(state.layoutMode);
-  document.querySelectorAll("#layoutModeBar button").forEach(b => {
+  document.querySelectorAll("#layoutModeMenu button").forEach(b => {
     b.classList.toggle("on", b.dataset.layout === cur);
   });
+  const btn = document.getElementById("layoutModeBtn");
+  if (btn) btn.textContent = "版面：" + (cur === "phone" ? "手機" : "平板");
 }
 function setLayoutMode(next) {
   next = parseLayoutMode(next);
@@ -2098,11 +2132,38 @@ function setLayoutMode(next) {
   save();
   applyLayoutClass();
 }
+function closePickMenus(except) {
+  ["layoutModeMenu", "pageSizeMenu"].forEach(id => {
+    if (id === except) return;
+    const menu = document.getElementById(id);
+    if (menu) menu.hidden = true;
+  });
+  const layoutBtn = document.getElementById("layoutModeBtn");
+  const pageBtn = document.getElementById("pageSizeBtn");
+  if (layoutBtn) layoutBtn.setAttribute("aria-expanded", except === "layoutModeMenu" ? "true" : "false");
+  if (pageBtn) pageBtn.setAttribute("aria-expanded", except === "pageSizeMenu" ? "true" : "false");
+}
+function togglePickMenu(menuId) {
+  const menu = document.getElementById(menuId);
+  if (!menu) return;
+  const open = menu.hidden;
+  closePickMenus(open ? menuId : "");
+  menu.hidden = !open;
+  const btn = document.getElementById(menuId === "layoutModeMenu" ? "layoutModeBtn" : "pageSizeBtn");
+  if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
 function initLayoutMode() {
-  document.querySelectorAll("#layoutModeBar button").forEach(b => {
+  const layoutBtn = document.getElementById("layoutModeBtn");
+  if (layoutBtn) layoutBtn.addEventListener("click", ev => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    togglePickMenu("layoutModeMenu");
+  });
+  document.querySelectorAll("#layoutModeMenu button").forEach(b => {
     b.addEventListener("click", ev => {
       ev.preventDefault();
       setLayoutMode(b.dataset.layout);
+      closePickMenus("");
     });
   });
   applyLayoutClass();
@@ -2115,16 +2176,18 @@ function initLayoutMode() {
 }
 function parsePageSize(v) {
   const n = Number(v);
-  return PAGE_SIZE_OPTIONS.includes(n) ? n : 10;
+  return PAGE_SIZE_OPTIONS.includes(n) ? n : 100;
 }
 function pageSize() {
   return parsePageSize(state.pageSize);
 }
 function syncPageSizeButtons() {
   const cur = String(pageSize());
-  document.querySelectorAll("#pageSizeBar button").forEach(b => {
+  document.querySelectorAll("#pageSizeMenu button").forEach(b => {
     b.classList.toggle("on", b.dataset.pagesize === cur);
   });
+  const btn = document.getElementById("pageSizeBtn");
+  if (btn) btn.textContent = "每頁 " + cur;
 }
 function setPageSize(next) {
   next = parsePageSize(next);
@@ -2158,11 +2221,22 @@ function setPageSize(next) {
   render();
 }
 function initPageSize() {
-  document.querySelectorAll("#pageSizeBar button").forEach(b => {
+  const pageBtn = document.getElementById("pageSizeBtn");
+  if (pageBtn) pageBtn.addEventListener("click", ev => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    togglePickMenu("pageSizeMenu");
+  });
+  document.querySelectorAll("#pageSizeMenu button").forEach(b => {
     b.addEventListener("click", ev => {
       ev.preventDefault();
       setPageSize(b.dataset.pagesize);
+      closePickMenus("");
     });
+  });
+  document.addEventListener("click", ev => {
+    if (ev.target.closest && ev.target.closest(".menu-pick")) return;
+    closePickMenus("");
   });
   syncPageSizeButtons();
 }
@@ -2234,7 +2308,7 @@ function showSaveRemindBar() {
 }
 function isBlockingUiOpen() {
   if (typeof isSheetModalOpen === "function" && isSheetModalOpen()) return true;
-  const ids = ["unlockDlg", "deleteDlg", "clearDlg", "importDlg", "oldDelDlg"];
+  const ids = ["unlockDlg", "deleteDlg", "clearDlg", "importDlg", "oldDelDlg", "exportDlg"];
   for (const id of ids) {
     const el = document.getElementById(id);
     if (el && el.open) return true;
@@ -2512,8 +2586,10 @@ function load() {
     state.lockCompleted = parseLockCompletedSetting(data.lockCompleted);
     state.layoutMode = parseLayoutMode(data.layoutMode);
     state.pageSize = parsePageSize(data.pageSize);
+    const savedVer = Number(data.ver || 0);
+    if (!(savedVer >= 86) && (data.pageSize == null || Number(data.pageSize) === 10)) state.pageSize = 100;
     state.darkMode = parseDarkModeSetting(data.darkMode);
-    state.saveRemindOn = parseSaveRemindSetting(data.saveRemindOn);
+    state.saveRemindOn = true;
     if (cleaned) save();
   }
   padToPageMultiple();
@@ -5620,7 +5696,62 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
 
+function isAppleTouchDevice() {
+  const ua = navigator.userAgent || "";
+  if (/iPad|iPhone|iPod/.test(ua)) return true;
+  // iPadOS desktop-class UA reports Macintosh, but has touch points.
+  return navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1;
+}
+let pendingExportUrl = "";
+let pendingExportFile = null;
+function releasePendingExport() {
+  if (pendingExportUrl) {
+    URL.revokeObjectURL(pendingExportUrl);
+    pendingExportUrl = "";
+  }
+  pendingExportFile = null;
+}
+function showAppleExportDialog(blob, filename) {
+  releasePendingExport();
+  const url = URL.createObjectURL(blob);
+  pendingExportUrl = url;
+  const type = blob.type || "application/octet-stream";
+  try { pendingExportFile = new File([blob], filename, { type }); } catch (e) { pendingExportFile = null; }
+  const dlg = document.getElementById("exportDlg");
+  const link = document.getElementById("exportSaveLink");
+  const shareBtn = document.getElementById("exportShareBtn");
+  const title = document.getElementById("exportDlgTitle");
+  const msg = document.getElementById("exportDlgMsg");
+  const isHtml = /\.html$/i.test(filename);
+  if (title) title.textContent = isHtml ? "下載 HTML 備份" : "匯出 Excel";
+  if (msg) msg.textContent = "檔案已準備好：" + filename + "。請撳「下載」，或者用「分享／儲存」存到「檔案」。";
+  if (link) {
+    link.href = url;
+    link.download = filename;
+    link.textContent = isHtml ? "下載 HTML" : "下載 Excel";
+  }
+  let canShare = false;
+  try {
+    canShare = !!(pendingExportFile && navigator.share && navigator.canShare && navigator.canShare({ files: [pendingExportFile] }));
+  } catch (e) { canShare = false; }
+  if (shareBtn) shareBtn.hidden = !canShare;
+  if (dlg && typeof dlg.showModal === "function") dlg.showModal();
+  else {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+}
 function downloadBlob(blob, filename) {
+  // iPad / iPhone Safari, especially when added to the Home Screen, ignores a
+  // programmatic click on a blob download. Offer a link the user taps instead.
+  if (isAppleTouchDevice()) {
+    showAppleExportDialog(blob, filename);
+    return;
+  }
   const a = document.createElement("a");
   const url = URL.createObjectURL(blob);
   a.href = url;
@@ -5968,15 +6099,36 @@ function mapImportedRows(table) {
   const doneIdx = findHeader(aliases.done);
   const removedIdx = findHeader(aliases.removed);
   const orangeIdx = findHeader(aliases.orange);
-  const remarksOldIdx = findHeader(aliases.remarksOld);
-  const remarksNewIdx = findHeader(["remarks (新)", "remarks (new)", "new remarks", "新備註", "新 remarks"]);
-  const remarksPlainIdx = findHeader(["remarks", "remark", "defect", "defects"]);
+  // headerKey() strips "(舊)" / "(新)", so fuzzy matching would treat a plain
+  // Remarks column, or a lone "Remarks (舊)" column, as "Remarks (新)".
+  // Match the old/new labels on the header text itself.
+  function remarksHeaderKind(h) {
+    const s = normHeader(h);
+    if (!s) return "";
+    const bare = s.replace(/\*+$/, "").trim();
+    if (["old remarks", "舊備註", "舊 remarks", "舊remarks"].includes(bare)) return "old";
+    if (["new remarks", "新備註", "新 remarks", "新remarks"].includes(bare)) return "new";
+    const isRemarks = /^(remarks?|defects?)\b/.test(bare) || /^(remarks?|defects?)\b/.test(headerKey(bare));
+    if (!isRemarks) return "";
+    if (/[\(（]\s*(舊|old)\s*[\)）]/.test(bare) || /(舊|\bold\b)\s*$/.test(bare)) return "old";
+    if (/[\(（]\s*(新|new)\s*[\)）]/.test(bare) || /(新|\bnew\b)\s*$/.test(bare)) return "new";
+    if (["remarks", "remark", "defect", "defects"].includes(bare) || ["remarks", "remark", "defect", "defects"].includes(headerKey(bare))) return "plain";
+    return "";
+  }
+  const remarksOldIdx = headers.findIndex(h => remarksHeaderKind(h) === "old");
+  const remarksNewIdx = headers.findIndex(h => remarksHeaderKind(h) === "new");
+  // Prefer a header that is exactly Remarks over a code column such as "Remarks*".
+  let remarksPlainIdx = headers.findIndex(h => {
+    const bare = normHeader(h).replace(/\*+$/, "").trim();
+    return remarksHeaderKind(h) === "plain" && !/\*$/.test(normHeader(h)) && ["remarks", "remark", "defect", "defects"].includes(bare);
+  });
+  if (remarksPlainIdx < 0) remarksPlainIdx = headers.findIndex(h => remarksHeaderKind(h) === "plain");
   const recommendationOldIdx = findHeader(aliases.recommendationOld);
   const recommendationNewIdx = findHeader(["recommendation (新)", "recommendation (new)", "new recommendation", "新建議", "新 recommendation"]);
   const recommendationPlainIdx = findHeader(["recommendation", "recommendations", "rec", "proposed mitigation measures", "proposed mitigation", "mitigation measures", "mitigation"]);
   // Prefer explicit (新) columns; never treat (舊) as the new field via fuzzy header keys.
   if (remarksNewIdx >= 0) idx.remarks = remarksNewIdx;
-  else if (remarksPlainIdx >= 0 && remarksPlainIdx !== remarksOldIdx) idx.remarks = remarksPlainIdx;
+  else if (remarksPlainIdx >= 0) idx.remarks = remarksPlainIdx;
   else idx.remarks = -1;
   if (recommendationNewIdx >= 0) idx.recommendation = recommendationNewIdx;
   else if (recommendationPlainIdx >= 0 && recommendationPlainIdx !== recommendationOldIdx) idx.recommendation = recommendationPlainIdx;
@@ -6057,9 +6209,11 @@ function mapImportedRows(table) {
     }
     // Separate old/new columns when present. A lone legacy Remarks/Recommendation
     // column (no 新/舊 split) is treated as old imported data.
-    if (remarksOldIdx >= 0 && remarksOldIdx !== idx.remarks) {
+    if (remarksOldIdx >= 0) {
       rec.remarksOld = cellValue(row, remarksOldIdx);
+      if (idx.remarks === remarksOldIdx) rec.remarks = "";
     } else if (remarksNewIdx < 0 && rec.remarks) {
+      // A lone legacy Remarks column is old imported data, shown in red.
       rec.remarksOld = rec.remarks;
       rec.remarks = "";
     }
@@ -6833,6 +6987,26 @@ document.getElementById("btnRedo").addEventListener("click", redo);
 document.getElementById("btnPrev").addEventListener("click", () => goPage(-1));
 document.getElementById("btnNext").addEventListener("click", () => goPage(1));
 document.getElementById("btnExport").addEventListener("click", () => { exportXlsx().catch(err => { console.error(err); toast("匯出失敗"); }); });
+(function bindExportDialog() {
+  const dlg = document.getElementById("exportDlg");
+  const closeBtn = document.getElementById("exportCloseBtn");
+  const shareBtn = document.getElementById("exportShareBtn");
+  const link = document.getElementById("exportSaveLink");
+  if (closeBtn) closeBtn.addEventListener("click", () => { if (dlg) dlg.close(); });
+  if (dlg) dlg.addEventListener("close", () => { setTimeout(releasePendingExport, 1500); });
+  if (link) link.addEventListener("click", () => {
+    setTimeout(() => { if (dlg && dlg.open) dlg.close(); }, 400);
+  });
+  if (shareBtn) shareBtn.addEventListener("click", async () => {
+    if (!pendingExportFile || !navigator.share) return;
+    try {
+      await navigator.share({ files: [pendingExportFile], title: pendingExportFile.name });
+      if (dlg && dlg.open) dlg.close();
+    } catch (e) {
+      if (!e || e.name !== "AbortError") toast("分享唔到，請改撳下載");
+    }
+  });
+})();
 document.getElementById("btnHtml").addEventListener("click", exportHtmlBackup);
 document.getElementById("btnClear").addEventListener("click", requestClearAll);
 document.getElementById("btnDeleteTree").addEventListener("click", ev => { ev.preventDefault(); requestDeleteTree(); });
