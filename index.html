@@ -632,6 +632,40 @@
     font-weight: 700;
     color: var(--green-dark);
   }
+  /* Remarks B: compact shortcut cells, 5 per row */
+  #defectShortcuts.rec-grid.mode-b {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #defectShortcuts.rec-grid.mode-b button {
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    padding: 6px 4px;
+    text-align: center;
+  }
+  #defectShortcuts.rec-grid.mode-b .abbr {
+    min-width: 0;
+    white-space: nowrap;
+  }
+  body.layout-phone #defectShortcuts.rec-grid.mode-b { gap: 5px; }
+  body.layout-phone #defectShortcuts.rec-grid.mode-b button {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 54px;
+    padding: 5px 2px;
+    font-size: 13px;
+  }
+  body.layout-phone #defectShortcuts.rec-grid.mode-b button .rec-box {
+    margin-top: 0;
+    flex-basis: 18px;
+    width: 18px;
+    height: 18px;
+    font-size: 13px;
+  }
   .defect-locs {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -1793,7 +1827,7 @@
 const STORAGE_KEY = "field-tree-schedule-v1";
 const PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
 const SAVE_REMIND_MS = 45 * 60 * 1000;
-const APP_VER = "88";
+const APP_VER = "89";
 const COLS = [
   { key: "treeNo", label: "Tree No." },
   { key: "species", label: "Species Name" },
@@ -6855,7 +6889,7 @@ function renderDefectPicker() {
     if (locsBox) { locsBox.hidden = true; locsBox.replaceChildren(); }
     if (shorts) {
       shorts.hidden = false;
-      shorts.className = "rec-grid";
+      shorts.className = "rec-grid mode-b";
       shorts.replaceChildren();
       REMARK_SHORTCUTS.forEach(item => {
         const on = remarkSelected(selected, item.name);
